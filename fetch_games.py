@@ -6,7 +6,7 @@ import urllib.request
 from datetime import datetime, timezone, timedelta, date
 
 API = "https://statsapi.mlb.com/api/v1"
-TEAM_ID = 109        # Dバックス
+TEAM_ID = 109        # Dbacks
 DIVISION_ID = 203    # ナ・リーグ西地区
 WILDCARD_SPOTS = 3   # ワイルドカード出場枠
 JST = timezone(timedelta(hours=9))
@@ -14,7 +14,7 @@ START, END = "<!--GAMES-->", "<!--/GAMES-->"
 LAYOUT_OPEN = '<div class="layout"><main>'
 LAYOUT_CLOSE = "</main></div><!--/layout-->"
 JUMP = '<p class="jump"><a href="#side">試合結果・順位表へ ↓</a></p>'
-HEADING = '<h2 class="sec">Dバックス関連ニュース</h2>'
+HEADING = '<h2 class="sec">Dbacks関連ニュース</h2>'
 
 # 背景写真(米空軍撮影・パブリックドメイン / Wikimedia Commons)
 BG_FILE = "Reserve_A-10_Warthogs_Flyover_2023_World_Series_(8099146).jpg"
@@ -24,51 +24,44 @@ CREDIT = (
     '米空軍(パブリックドメイン)via Wikimedia Commons</p>'
 )
 
-NAMES = {
-    "Arizona Diamondbacks": "Dバックス", "Atlanta Braves": "ブレーブス",
-    "Baltimore Orioles": "オリオールズ", "Boston Red Sox": "レッドソックス",
-    "Chicago Cubs": "カブス", "Chicago White Sox": "ホワイトソックス",
-    "Cincinnati Reds": "レッズ", "Cleveland Guardians": "ガーディアンズ",
-    "Colorado Rockies": "ロッキーズ", "Detroit Tigers": "タイガース",
-    "Houston Astros": "アストロズ", "Kansas City Royals": "ロイヤルズ",
-    "Los Angeles Angels": "エンゼルス", "Los Angeles Dodgers": "ドジャース",
-    "Miami Marlins": "マーリンズ", "Milwaukee Brewers": "ブルワーズ",
-    "Minnesota Twins": "ツインズ", "New York Mets": "メッツ",
-    "New York Yankees": "ヤンキース", "Athletics": "アスレチックス",
-    "Oakland Athletics": "アスレチックス", "Philadelphia Phillies": "フィリーズ",
-    "Pittsburgh Pirates": "パイレーツ", "San Diego Padres": "パドレス",
-    "San Francisco Giants": "ジャイアンツ", "Seattle Mariners": "マリナーズ",
-    "St. Louis Cardinals": "カージナルス", "Tampa Bay Rays": "レイズ",
-    "Texas Rangers": "レンジャーズ", "Toronto Blue Jays": "ブルージェイズ",
-    "Washington Nationals": "ナショナルズ",
-}
+TWO_WORD = ("Red Sox", "White Sox", "Blue Jays")
 
 CSS = """<style>
-:root{--ov:rgba(255,255,255,.80)}
-@media (prefers-color-scheme: dark){:root{--ov:rgba(10,10,14,.80)}}
+:root{--bg:#0d0709;--fg:#f2ece0;--sub:#b9a99a;--card:rgba(24,11,14,.90);--accent:#e3d4ad}
 body::before{content:"";position:fixed;inset:0;z-index:-1;
-  background:linear-gradient(var(--ov),var(--ov)),url("__BG__") center/cover no-repeat}
+  background:linear-gradient(180deg,rgba(70,8,20,.68),rgba(12,5,8,.88)),
+  url("__BG__") center/cover no-repeat}
 body{max-width:1080px}
+h1{background:linear-gradient(90deg,#a71930,#3a0a14 70%,#000);color:#e3d4ad;
+  padding:12px 16px;border-radius:12px;margin:8px 0 6px;font-size:1.35rem}
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .jump{margin:8px 0;font-size:.9rem}
-.jump a{color:var(--accent)}
+.jump a{color:#e3d4ad}
 #side{scroll-margin-top:12px}
 @media (min-width:860px){
   .layout{grid-template-columns:minmax(0,1fr) 340px;align-items:start;gap:24px}
   #side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
   .jump{display:none}
 }
-.box{background:var(--card);border-radius:10px;padding:12px 14px;margin:0 0 12px}
-.box h2,.sec{font-size:1rem;margin:0 0 8px;color:var(--accent)}
+.box,article{background:var(--card);border-top:3px solid #a71930;border-radius:10px;
+  box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.box{padding:12px 14px;margin:0 0 12px}
+article .ja{color:#f2ece0}
+article .ja:hover{color:#e3d4ad;text-decoration:underline}
+.box h2,.sec{font-size:1rem;margin:0 0 8px;color:#e3d4ad}
 .sec{margin:8px 0;border-left:4px solid #a71930;padding-left:8px}
 .box table{width:100%;border-collapse:collapse;font-size:.9rem}
-.box td,.box th{padding:4px 6px;text-align:right}
+.box td,.box th{padding:5px 6px;text-align:right;border-bottom:1px solid rgba(227,212,173,.12)}
+.box tr:last-child td{border-bottom:none}
 .box td:first-child,.box th:first-child{text-align:left}
-.box th{color:var(--sub);font-weight:normal;font-size:.8rem}
-.box tr.me{font-weight:bold}
+.box th{color:var(--sub);font-weight:normal;font-size:.78rem}
+.box tr.me{background:rgba(167,25,48,.40);font-weight:bold;color:#fff}
 .box tr.cut td{border-bottom:2px dashed #a71930}
-.win{color:#2e8b57;font-weight:bold}
-.lose{color:#c0392b;font-weight:bold}
+.pill{display:inline-block;min-width:1.9em;text-align:center;border-radius:6px;
+  padding:1px 6px;font-weight:bold;font-size:.85rem}
+.pill.win{background:#e3d4ad;color:#1a0a0d}
+.pill.lose{background:#5a4a4d;color:#e8e0d8}
+.pill.draw{background:#7a6a60;color:#fff}
 .credit{margin-top:24px;text-align:center}
 </style>""".replace("__BG__", BG_URL)
 
@@ -79,8 +72,14 @@ def get(url):
         return json.load(r)
 
 
-def ja(name):
-    return NAMES.get(name, name)
+def tname(name):
+    """チーム名を英語の短い名前にする(例: San Diego Padres → Padres)"""
+    if "Diamondbacks" in name or name == "D-backs":
+        return "Dbacks"
+    for t in TWO_WORD:
+        if name.endswith(t):
+            return t
+    return name.split()[-1]
 
 
 def parse(g):
@@ -105,11 +104,11 @@ def games_html(games):
         elif ms < ps:
             res, cls = "負", "lose"
         else:
-            res, cls = "分", ""
-        oname = html.escape(ja(opp["team"]["name"]))
+            res, cls = "分", "draw"
+        oname = html.escape(tname(opp["team"]["name"]))
         rows.append(
             f'<tr><td>{when:%m/%d}</td><td>{mark} {oname}</td>'
-            f'<td>{ms}-{ps}</td><td class="{cls}">{res}</td></tr>'
+            f'<td>{ms}-{ps}</td><td><span class="pill {cls}">{res}</span></td></tr>'
         )
     result = (
         f'<table>{"".join(rows)}</table>' if rows
@@ -120,7 +119,7 @@ def games_html(games):
     for g in upcoming:
         me, opp, is_home, when = parse(g)
         mark = "vs" if is_home else "@"
-        oname = html.escape(ja(opp["team"]["name"]))
+        oname = html.escape(tname(opp["team"]["name"]))
         rows.append(f'<tr><td>{when:%m/%d %H:%M}</td><td>{mark} {oname}</td></tr>')
     nxt = (
         f'<table>{"".join(rows)}</table>' if rows
@@ -139,7 +138,7 @@ def standings_html(season, teams):
     rows = []
     for t in teams:
         cls = ' class="me"' if t["team"]["id"] == TEAM_ID else ""
-        name = html.escape(ja(t["team"]["name"]))
+        name = html.escape(tname(t["team"]["name"]))
         rows.append(
             f'<tr{cls}><td>{name}</td><td>{t["wins"]}</td><td>{t["losses"]}</td>'
             f'<td>{t["winningPercentage"]}</td><td>{t["gamesBack"]}</td></tr>'
@@ -176,7 +175,7 @@ def wildcard_html(season, all_teams):
         if i == WILDCARD_SPOTS:
             classes.append("cut")
         cls = f' class="{" ".join(classes)}"' if classes else ""
-        name = html.escape(ja(t["team"]["name"]))
+        name = html.escape(tname(t["team"]["name"]))
         rows.append(
             f'<tr{cls}><td>{i}. {name}</td><td>{t["wins"]}</td><td>{t["losses"]}</td>'
             f'<td>{t["winningPercentage"]}</td><td>{gap}</td></tr>'
