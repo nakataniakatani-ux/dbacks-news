@@ -98,6 +98,154 @@ def games_html(games):
     rows = []
     for g in finals:
         me, opp, is_home, when = parse(g)
+        mark = "vs" if is_home else "@"
+        ms, ps = me.get("score", 0), opp.get("score", 0)
+        if ms > ps:
+            res, cls = "勝", "win"
+        elif ms < ps:
+            res, cls = "負", "lose"
+        else:
+            res, cls = "分", ""
+        oname = html.escape(ja(opp["team"]["name"]))
+        rows.append(
+            f'<tr><td>{when:%m/%d}</td><td>{mark} {oname}</td>'
+            f'<td>{ms}-{ps}</td><td class="{cls}">{res}</td></tr>'
+        )
+    result = (
+        f'<table>{"".join(rows)}</table>' if rows
+        else '<p class="meta">試合データがありません</p>'
+    )
+
+    rows = []
+    for g in upcoming:
+        me, opp, is_home, when = parse(g)
+        mark = "vs" if is_home else "@"
+        oname = html.escape(ja(opp["team"]["name"]))
+        rows.append(f'<tr><td>{when:%m/%d %H:%M}</td><td>{mark} {oname}</td></tr>')
+    nxt = (
+        f'<table>{"".join(rows)}</table>' if rows
+        else '<p class="meta">次の試合は未定です(オフシーズン中)</p>'
+    )
+
+    return (
+        f'<div class="box"><h2>直近の試合結果</h2>{result}</div>'
+        f'<div class="box"><h2>次の試合(日本時間)</h2>{nxt}</div>'
+    )
+
+
+def standings_html(season, teams):
+    if not teams:
+        return ""
+    rows = []
+    for t in teams:
+        cls = ' class="me"' if t["team"]["id"] == TEAM_ID else ""
+        name = html.escape(ja(t["team"]["name"]))
+        rows.append(
+            f'<tr{cls}><td>{name}</td><td>{t["wins"]}</td><td>{t["losses"]}</td>'
+            f'<td>{t["winningPercentage"]}</td><td>{t["gamesBack"]}</td></tr>'
+        )
+    head = "<tr><th>チーム</th><th>勝</th><th>敗</th><th>勝率</th><th>差</th></tr>"
+    return (
+        f'<div class="box"><h2>ナ・リーグ西地区 順位({season}年)</h2>'
+        f'<table>{head}{"".join(rows)}</table></div>'
+    )
+
+
+def wildcard_html(season, all_teams):
+    """地区首位以外のチームを勝率順に並べ、上位3チームを出場圏とする"""
+    cands = [t for t in all_teams if str(t.get("divisionRank")) != "1"]
+    if len(cands) <= WILDCARD_SPOTS:
+        return ""
+    cands.sort(key=lambda t: (float(t["winningPercentage"]), t["wins"]), reverse=True)
+    cands = cands[:8]
+    ref = cands[WILDCARD_SPOTS - 1]
+    ref_diff = ref["wins"] - ref["losses"]
+
+    rows = []
+    for i, t in enumerate(cands, 1):
+        diff = ((t["wins"] - t["losses"]) - ref_diff) / 2
+        if diff > 0:
+            gap = f"+{diff:g}"
+        elif diff == 0:
+            gap = "-"
+        else:
+            gap = f"{-diff:g}"
+        classes = []
+        if t["team"]["id"] == TEAM_ID:
+            classes.append("me")
+        if i == WILDCARD_SPOTS:
+            classes.append("cut")
+        cls = f' class="{" ".join(classes)}"' if classes else ""
+        name = html.escape(ja(t["team"]["name"]))
+        rows.append(
+            f'<tr{cls}><td>{i}. {name}</td><td>{t["wins"]}</td><td>{t["losses"]}</td>'
+            f'<td>{t["winningPercentage"]}</td><td>{gap}</td></tr>'
+        )
+    head = "<tr><th>チーム</th><th>勝</th><th>敗</th><th>勝率</th><th>差</th></tr>"
+    note = '<p class="meta">地区首位を除く。点線より上が出場圏(3位との差)</p>'
+    return (
+        f'<div class="box"><h2>ナ・リーグ ワイルドカード争い({season}年)</h2>'
+        f'<table>{head}{"".join(rows)}</table>{note}</div>'
+    )
+
+
+def main():
+    today = date.today()
+    season = today.year if today.month >= 3 else today.year - 1
+    blocks = []
+
+    try:
+        start = today - timedelta(days=200)
+        end = today + timedelta(days=14)
+        data = get(f"{API}/schedule?sportId=1&teamId={TEAM_ID}&startDate={start}&endDate={end}")
+        games = [g for d in data.get("dates", []) for g in d.get("games", [])]
+        blocks.append(games_html(games))
+        print("試合データ:", len(games), "試合")
+    except Exception as ex:
+        print("試合データの取得に失敗:", repr(ex))
+
+    try:
+        data = get(f"{API}/standings?leagueId=104&season={season}&standingsTypes=regularSeason")
+        div_teams, all_teams = [], []
+        for rec in data.get("records", []):
+            all_teams.extend(rec["teamRecords"])
+            if rec.get("division", {}).get("id") == DIVISION_ID:
+                div_teams = rec["teamRecords"]
+        blocks.append(standings_html(season, div_teams))
+        print("地区順位:", len(div_teams), "チーム")
+        blocks.append(wildcard_html(season, all_teams))
+        print("ワイルドカード:", len(all_teams), "チームから算出")
+    except Exception as ex:
+        print("順位表の取得に失敗:", repr(ex))
+
+    with open("index.html", encoding="utf-8") as f:
+        page = f.read()
+
+    # 前回差し込んだ内容を全部消してから入れ直す
+    page = re.sub(re.escape(START) + ".*?" + re.escape(END), "", page, flags=re.S)
+    page = page.replace(LAYOUT_OPEN, "").replace(LAYOUT_CLOSE, "")
+    page = re.sub(
+        r'<p class="jump">.*?</p>|<h2 class="sec">.*?</h2>|<p class="meta credit">.*?</p>',
+        "", page, flags=re.S,
+    )
+
+    aside = START + CSS + '<aside id="side">' + "".join(blocks) + "</aside>" + END
+    first = page.find("<article>")
+    last = page.rfind("</article>")
+    if first != -1 and last != -1:
+        last += len("</article>")
+        page = (
+            page[:first] + LAYOUT_OPEN + JUMP + HEADING + page[first:last]
+            + "</main>" + aside + "</div><!--/layout-->" + page[last:]
+        )
+    else:
+        page = page.replace("</body>", aside + "</body>")
+    page = page.replace("</body>", CREDIT + "</body>")
+
+    with open("index.html", "w", encoding="utf-8") as f:
+        f.write(page)
+    print("index.html を更新しました")
+
 
 if __name__ == "__main__":
     main()
