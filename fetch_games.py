@@ -1,4 +1,4 @@
-"""試合結果・地区順位・ワイルドカードを取得して、index.html に差し込むスクリプト"""
+"""試合結果・順位・ワイルドカードを取得して、index.html に差し込むスクリプト"""
 import json
 import re
 import html
@@ -11,6 +11,14 @@ DIVISION_ID = 203    # ナ・リーグ西地区
 WILDCARD_SPOTS = 3   # ワイルドカード出場枠
 JST = timezone(timedelta(hours=9))
 START, END = "<!--GAMES-->", "<!--/GAMES-->"
+
+# 背景写真(米空軍撮影・パブリックドメイン / Wikimedia Commons)
+BG_FILE = "Reserve_A-10_Warthogs_Flyover_2023_World_Series_(8099146).jpg"
+BG_URL = f"https://commons.wikimedia.org/wiki/Special:FilePath/{BG_FILE}?width=1600"
+CREDIT = (
+    '<p class="meta credit">背景写真: Staff Sgt. Tyler J. Bolken / '
+    '米空軍(パブリックドメイン)via Wikimedia Commons</p>'
+)
 
 NAMES = {
     "Arizona Diamondbacks": "Dバックス", "Atlanta Braves": "ブレーブス",
@@ -32,8 +40,13 @@ NAMES = {
 }
 
 CSS = """<style>
+:root{--ov:rgba(255,255,255,.80)}
+@media (prefers-color-scheme: dark){:root{--ov:rgba(10,10,14,.80)}}
+body::before{content:"";position:fixed;inset:0;z-index:-1;
+  background:linear-gradient(var(--ov),var(--ov)),url("__BG__") center/cover no-repeat}
 .box{background:var(--card);border-radius:10px;padding:12px 14px;margin:12px 0}
-.box h2{font-size:1rem;margin:0 0 8px;color:var(--accent)}
+.box h2,.sec{font-size:1rem;margin:0 0 8px;color:var(--accent)}
+.sec{margin:20px 0 8px;border-left:4px solid #a71930;padding-left:8px}
 .box table{width:100%;border-collapse:collapse;font-size:.9rem}
 .box td,.box th{padding:4px 6px;text-align:right}
 .box td:first-child,.box th:first-child{text-align:left}
@@ -42,7 +55,8 @@ CSS = """<style>
 .box tr.cut td{border-bottom:2px dashed #a71930}
 .win{color:#2e8b57;font-weight:bold}
 .lose{color:#c0392b;font-weight:bold}
-</style>"""
+.credit{margin-top:24px;text-align:center}
+</style>""".replace("__BG__", BG_URL)
 
 
 def get(url):
@@ -192,18 +206,20 @@ def main():
 
     with open("index.html", encoding="utf-8") as f:
         page = f.read()
+    # 前回差し込んだ内容とクレジットを消してから入れ直す
     page = re.sub(re.escape(START) + ".*?" + re.escape(END), "", page, flags=re.S)
-    if not any(blocks):
-        print("差し込む内容がありません")
-        return
-    block = START + CSS + "".join(blocks) + END
+    page = re.sub(r'<p class="meta credit">.*?</p>', "", page, flags=re.S)
+
+    block = START + CSS + "".join(blocks) + '<h2 class="sec">Dバックス関連ニュース</h2>' + END
     if "<article>" in page:
         page = page.replace("<article>", block + "\n<article>", 1)
     else:
         page = page.replace("</body>", block + "</body>")
+    page = page.replace("</body>", CREDIT + "</body>")
+
     with open("index.html", "w", encoding="utf-8") as f:
         f.write(page)
-    print("試合結果と順位表を index.html に追加しました")
+    print("index.html を更新しました")
 
 
 if __name__ == "__main__":
