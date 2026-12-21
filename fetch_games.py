@@ -29,7 +29,7 @@ TWO_WORD = ("Red Sox", "White Sox", "Blue Jays")
 CSS = """<style>
 :root{--bg:#0d0709;--fg:#f2ece0;--sub:#b9a99a;--card:rgba(24,11,14,.90);--accent:#e3d4ad}
 body::before{content:"";position:fixed;inset:0;z-index:-1;
-  background:linear-gradient(180deg,rgba(70,8,20,.68),rgba(12,5,8,.88)),
+  background:linear-gradient(180deg,rgba(30,30,32,.66),rgba(10,10,12,.88)),
   url("__BG__") center/cover no-repeat}
 body{max-width:1080px}
 h1{background:linear-gradient(90deg,#a71930,#3a0a14 70%,#000);color:#e3d4ad;
