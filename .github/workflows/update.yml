@@ -19,6 +19,7 @@ jobs:
       - run: pip install feedparser anthropic
       - run: python fetch_news.py
         env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       - name: 変更をコミット
         run: |
@@ -27,3 +28,4 @@ jobs:
           git add index.html translations.json
           git diff --staged --quiet || git commit -m "ニュース更新"
           git push
+
