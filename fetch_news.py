@@ -1,0 +1,145 @@
+"""Dバックスのニュースを集めて日本語に翻訳し、index.html を作るスクリプト"""
+import json
+import os
+import re
+import html
+from datetime import datetime, timezone, timedelta
+
+import feedparser
+import anthropic
+
+FEEDS = [
+    "https://news.google.com/rss/search?q=Arizona+Diamondbacks&hl=en-US&gl=US&ceid=US:en",
+    "https://www.mlb.com/dbacks/feeds/news/rss.xml",
+]
+MAX_ITEMS = 30
+CACHE_FILE = "translations.json"
+MODEL = "claude-haiku-5-5"
+JST = timezone(timedelta(hours=9))
+
+PROMPT = """あなたは野球に詳しい翻訳者です。MLBのニュース記事の英語タイトルと要約を、自然な日本語に翻訳してください。
+ルール:
+- Arizona Diamondbacks は「Dバックス」と訳す
+- 選手名はカタカナ表記(例: Corbin Carroll → コービン・キャロル)
+- 野球用語は日本の野球ファンが使う言い方にする
+- 要約が空なら空文字のままにする
+- 出力はJSON配列のみ。説明やコードブロックは不要
+入力は {id, title, summary} の配列です。出力は {id, title_ja, summary_ja} の配列にしてください。
+"""
+
+
+def clean(text):
+    text = re.sub(r"<[^>]+>", " ", text or "")
+    return re.sub(r"\s+", " ", html.unescape(text)).strip()
+
+
+def load_articles():
+    articles, seen = [], set()
+    for url in FEEDS:
+        feed = feedparser.parse(url)
+        for e in feed.entries:
+            link = e.get("link")
+            if not link or link in seen:
+                continue
+            seen.add(link)
+            published = e.get("published_parsed") or e.get("updated_parsed")
+            ts = datetime(*published[:6], tzinfo=timezone.utc) if published else datetime.now(timezone.utc)
+            summary = clean(e.get("summary", ""))
+            title = clean(e.get("title", ""))
+            # Google Newsの要約はタイトルの繰り返しなので捨てる
+            if summary.startswith(title[:30]):
+                summary = ""
+            articles.append({
+                "id": link,
+                "title": title,
+                "summary": summary[:400],
+                "source": clean(e.get("source", {}).get("title", "")) or feed.feed.get("title", ""),
+                "time": ts,
+            })
+    articles.sort(key=lambda a: a["time"], reverse=True)
+    return articles[:MAX_ITEMS]
+
+
+def translate(items):
+    client = anthropic.Anthropic()
+    result = {}
+    for i in range(0, len(items), 10):
+        batch = items[i:i + 10]
+        payload = [{"id": a["id"], "title": a["title"], "summary": a["summary"]} for a in batch]
+        msg = client.messages.create(
+            model=MODEL,
+            max_tokens=4000,
+            messages=[{"role": "user", "content": PROMPT + json.dumps(payload, ensure_ascii=False)}],
+        )
+        text = msg.content[0].text.strip()
+        text = re.sub(r"^```(?:json)?|```$", "", text).strip()
+        try:
+            for r in json.loads(text):
+                result[r["id"]] = {"title_ja": r["title_ja"], "summary_ja": r.get("summary_ja", "")}
+        except Exception as ex:
+            print("翻訳結果の読み取りに失敗:", ex)
+    return result
+
+
+def build_html(articles, cache):
+    cards = []
+    for a in articles:
+        t = cache.get(a["id"], {})
+        title_ja = html.escape(t.get("title_ja") or a["title"])
+        summary_ja = html.escape(t.get("summary_ja", ""))
+        when = a["time"].astimezone(JST).strftime("%m/%d %H:%M")
+        cards.append(f"""
+    <article>
+      <a class="ja" href="{html.escape(a['id'])}" target="_blank" rel="noopener">{title_ja}</a>
+      <p class="en">{html.escape(a['title'])}</p>
+      {f'<p class="sum">{summary_ja}</p>' if summary_ja else ''}
+      <p class="meta">{html.escape(a['source'])} ・ {when}</p>
+    </article>""")
+    updated = datetime.now(JST).strftime("%Y/%m/%d %H:%M")
+    return f"""<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dバックス ニュース</title>
+<style>
+  :root {{ --bg:#fff; --fg:#222; --sub:#666; --card:#f6f3f4; --accent:#a71930; }}
+  @media (prefers-color-scheme: dark) {{
+    :root {{ --bg:#16161a; --fg:#eee; --sub:#aaa; --card:#23232a; --accent:#e3d4ad; }}
+  }}
+  body {{ font-family:-apple-system,"Hiragino Sans",sans-serif; background:var(--bg); color:var(--fg);
+         max-width:720px; margin:0 auto; padding:16px; line-height:1.6; }}
+  h1 {{ color:var(--accent); font-size:1.4rem; }}
+  article {{ background:var(--card); border-radius:10px; padding:12px 14px; margin:12px 0; }}
+  .ja {{ font-weight:bold; color:var(--fg); text-decoration:none; font-size:1.05rem; }}
+  .en {{ color:var(--sub); font-size:.8rem; margin:4px 0; }}
+  .sum {{ font-size:.9rem; margin:6px 0; }}
+  .meta {{ color:var(--sub); font-size:.75rem; margin:0; }}
+</style>
+</head>
+<body>
+<h1>🐍 Dバックス ニュース</h1>
+<p class="meta">最終更新: {updated}</p>
+{''.join(cards)}
+</body>
+</html>"""
+
+
+def main():
+    cache = {}
+    if os.path.exists(CACHE_FILE):
+        with open(CACHE_FILE, encoding="utf-8") as f:
+            cache = json.load(f)
+
+    articles = load_articles()
+    new_items = [a for a in articles if a["id"] not in cache]
+    print(f"記事 {len(articles)} 件、うち新規 {len(new_items)} 件を翻訳します")
+    if new_items:
+        cache.update(translate(new_items))
+
+    keep = {a["id"] for a in articles}
+    cache = {k: v for k, v in cache.items() if k in keep}
+    with open(CACHE_FILE, "w", encoding="utf-8") as f:
+        json.dump(cache, f, ensure_ascii=False, indent=1)
+    with open("index.html", "w", encoding="utf-8") as f:
+        f.write(build_html
