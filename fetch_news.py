@@ -1,4 +1,4 @@
-"""Dバックスのニュースを集めて日本語に翻訳し、index.html を作るスクリプト"""
+"""Dバックスのニュースを集めて日本語に翻訳・要約し、index.html を作るスクリプト"""
 import json
 import os
 import re
@@ -12,22 +12,26 @@ import feedparser
 FEEDS = [
     "https://news.google.com/rss/search?q=Arizona+Diamondbacks&hl=en-US&gl=US&ceid=US:en",
     "https://www.mlb.com/dbacks/feeds/news/rss.xml",
+    "https://www.azsnakepit.com/rss/index.xml",
 ]
 MAX_ITEMS = 30
 CACHE_FILE = "translations.json"
+CACHE_VERSION = 2
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 CLAUDE_MODEL = "claude-haiku-5-5"
 JST = timezone(timedelta(hours=9))
 
-PROMPT = """あなたは野球に詳しい翻訳者です。MLBのニュース記事の英語タイトルと要約を、自然な日本語に翻訳してください。
+PROMPT = """あなたは野球に詳しい翻訳者です。MLBのニュース記事を日本語にしてください。
 ルール:
 - Arizona Diamondbacks は「Dバックス」と訳す
 - 選手名はカタカナ表記(例: Corbin Carroll → コービン・キャロル)
 - 野球用語は日本の野球ファンが使う言い方にする
-- 要約が空なら空文字のままにする
+- title は自然な日本語のタイトルに翻訳する
+- body(記事本文)がある場合、summary_ja には本文の要点を、自分の言葉で3〜4文の日本語にまとめる。原文をそのまま訳さない
+- body が空なら、summary_ja は summary の翻訳にする。summary も空なら空文字にする
 - idは入力の番号をそのまま返す
 - 出力はJSON配列のみ。説明やコードブロックは不要
-入力は {id, title, summary} の配列です。
+入力は {id, title, summary, body} の配列です。
 出力は、必ず title_ja と summary_ja という項目名を使い、{id, title_ja, summary_ja} の配列にしてください。
 """
 
@@ -35,6 +39,25 @@ PROMPT = """あなたは野球に詳しい翻訳者です。MLBのニュース�
 def clean(text):
     text = re.sub(r"<[^>]+>", " ", text or "")
     return re.sub(r"\s+", " ", html.unescape(text)).strip()
+
+
+def fetch_body(url):
+    """記事ページから本文(段落)を取り出す。取れなければ空文字。"""
+    if "news.google.com" in url:
+        return ""
+    try:
+        req = urllib.request.Request(
+            url, headers={"User-Agent": "Mozilla/5.0 (compatible; personal-dbacks-news)"}
+        )
+        with urllib.request.urlopen(req, timeout=10) as r:
+            raw = r.read(1_500_000).decode("utf-8", errors="ignore")
+        paras = re.findall(r"<p[^>]*>(.*?)</p>", raw, flags=re.S | re.I)
+        texts = [clean(p) for p in paras]
+        text = " ".join(t for t in texts if len(t) > 40)
+        return text[:3000]
+    except Exception as ex:
+        print("本文取得失敗:", url[:70], ex)
+        return ""
 
 
 def load_articles():
@@ -52,10 +75,14 @@ def load_articles():
             title = clean(e.get("title", ""))
             if summary.startswith(title[:30]):
                 summary = ""
+            body = ""
+            if e.get("content"):
+                body = clean(e["content"][0].get("value", ""))[:3000]
             articles.append({
                 "id": link,
                 "title": title,
                 "summary": summary[:400],
+                "body": body if len(body) > 300 else "",
                 "source": clean(e.get("source", {}).get("title", "")) or feed.feed.get("title", ""),
                 "time": ts,
             })
@@ -111,7 +138,7 @@ def translate(items):
     for i in range(0, len(items), 10):
         batch = items[i:i + 10]
         payload = [
-            {"id": n, "title": a["title"], "summary": a["summary"]}
+            {"id": n, "title": a["title"], "summary": a["summary"], "body": a["body"]}
             for n, a in enumerate(batch)
         ]
         raw = caller(PROMPT + json.dumps(payload, ensure_ascii=False)).strip()
@@ -123,6 +150,7 @@ def translate(items):
             for r in data:
                 a = batch[int(r["id"])]
                 result[a["id"]] = {
+                    "v": CACHE_VERSION,
                     "title_ja": r.get("title_ja") or r.get("title", ""),
                     "summary_ja": r.get("summary_ja") or r.get("summary", ""),
                 }
@@ -184,8 +212,12 @@ def main():
             cache = json.load(f)
 
     articles = load_articles()
-    new_items = [a for a in articles if a["id"] not in cache]
-    print(f"記事 {len(articles)} 件、うち新規 {len(new_items)} 件を翻訳します")
+    new_items = [a for a in articles if cache.get(a["id"], {}).get("v") != CACHE_VERSION]
+    print(f"記事 {len(articles)} 件、うち新規・更新 {len(new_items)} 件を処理します")
+    for a in new_items:
+        if not a["body"]:
+            a["body"] = fetch_body(a["id"])
+    print("本文を取得できた記事:", sum(1 for a in new_items if a["body"]), "件")
     if new_items:
         cache.update(translate(new_items))
 
@@ -200,4 +232,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
