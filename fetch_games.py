@@ -1,0 +1,167 @@
+"""試合結果と順位表を取得して、index.html に差し込むスクリプト"""
+import json
+import re
+import html
+import urllib.request
+from datetime import datetime, timezone, timedelta, date
+
+API = "https://statsapi.mlb.com/api/v1"
+TEAM_ID = 109        # Dバックス
+DIVISION_ID = 203    # ナ・リーグ西地区
+JST = timezone(timedelta(hours=9))
+START, END = "<!--GAMES-->", "<!--/GAMES-->"
+
+NAMES = {
+    "Arizona Diamondbacks": "Dバックス", "Atlanta Braves": "ブレーブス",
+    "Baltimore Orioles": "オリオールズ", "Boston Red Sox": "レッドソックス",
+    "Chicago Cubs": "カブス", "Chicago White Sox": "ホワイトソックス",
+    "Cincinnati Reds": "レッズ", "Cleveland Guardians": "ガーディアンズ",
+    "Colorado Rockies": "ロッキーズ", "Detroit Tigers": "タイガース",
+    "Houston Astros": "アストロズ", "Kansas City Royals": "ロイヤルズ",
+    "Los Angeles Angels": "エンゼルス", "Los Angeles Dodgers": "ドジャース",
+    "Miami Marlins": "マーリンズ", "Milwaukee Brewers": "ブルワーズ",
+    "Minnesota Twins": "ツインズ", "New York Mets": "メッツ",
+    "New York Yankees": "ヤンキース", "Athletics": "アスレチックス",
+    "Oakland Athletics": "アスレチックス", "Philadelphia Phillies": "フィリーズ",
+    "Pittsburgh Pirates": "パイレーツ", "San Diego Padres": "パドレス",
+    "San Francisco Giants": "ジャイアンツ", "Seattle Mariners": "マリナーズ",
+    "St. Louis Cardinals": "カージナルス", "Tampa Bay Rays": "レイズ",
+    "Texas Rangers": "レンジャーズ", "Toronto Blue Jays": "ブルージェイズ",
+    "Washington Nationals": "ナショナルズ",
+}
+
+CSS = """<style>
+.box{background:var(--card);border-radius:10px;padding:12px 14px;margin:12px 0}
+.box h2{font-size:1rem;margin:0 0 8px;color:var(--accent)}
+.box table{width:100%;border-collapse:collapse;font-size:.9rem}
+.box td,.box th{padding:4px 6px;text-align:right}
+.box td:first-child,.box th:first-child{text-align:left}
+.box th{color:var(--sub);font-weight:normal;font-size:.8rem}
+.box tr.me{font-weight:bold}
+.win{color:#2e8b57;font-weight:bold}
+.lose{color:#c0392b;font-weight:bold}
+</style>"""
+
+
+def get(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (personal-dbacks-news)"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.load(r)
+
+
+def ja(name):
+    return NAMES.get(name, name)
+
+
+def parse(g):
+    home, away = g["teams"]["home"], g["teams"]["away"]
+    is_home = home["team"]["id"] == TEAM_ID
+    me, opp = (home, away) if is_home else (away, home)
+    when = datetime.fromisoformat(g["gameDate"].replace("Z", "+00:00")).astimezone(JST)
+    return me, opp, is_home, when
+
+
+def games_html(games):
+    finals = [g for g in games if g["status"]["abstractGameState"] == "Final"][-5:][::-1]
+    upcoming = [g for g in games if g["status"]["abstractGameState"] == "Preview"][:3]
+
+    rows = []
+    for g in finals:
+        me, opp, is_home, when = parse(g)
+        mark = "vs" if is_home else "@"
+        ms, ps = me.get("score", 0), opp.get("score", 0)
+        if ms > ps:
+            res, cls = "勝", "win"
+        elif ms < ps:
+            res, cls = "負", "lose"
+        else:
+            res, cls = "分", ""
+        oname = html.escape(ja(opp["team"]["name"]))
+        rows.append(
+            f'<tr><td>{when:%m/%d}</td><td>{mark} {oname}</td>'
+            f'<td>{ms}-{ps}</td><td class="{cls}">{res}</td></tr>'
+        )
+    result = (
+        f'<table>{"".join(rows)}</table>' if rows
+        else '<p class="meta">試合データがありません</p>'
+    )
+
+    rows = []
+    for g in upcoming:
+        me, opp, is_home, when = parse(g)
+        mark = "vs" if is_home else "@"
+        oname = html.escape(ja(opp["team"]["name"]))
+        rows.append(f'<tr><td>{when:%m/%d %H:%M}</td><td>{mark} {oname}</td></tr>')
+    nxt = (
+        f'<table>{"".join(rows)}</table>' if rows
+        else '<p class="meta">次の試合は未定です(オフシーズン中)</p>'
+    )
+
+    return (
+        f'<div class="box"><h2>直近の試合結果</h2>{result}</div>'
+        f'<div class="box"><h2>次の試合(日本時間)</h2>{nxt}</div>'
+    )
+
+
+def standings_html(season, teams):
+    if not teams:
+        return ""
+    rows = []
+    for t in teams:
+        cls = ' class="me"' if t["team"]["id"] == TEAM_ID else ""
+        name = html.escape(ja(t["team"]["name"]))
+        rows.append(
+            f'<tr{cls}><td>{name}</td><td>{t["wins"]}</td><td>{t["losses"]}</td>'
+            f'<td>{t["winningPercentage"]}</td><td>{t["gamesBack"]}</td></tr>'
+        )
+    head = "<tr><th>チーム</th><th>勝</th><th>敗</th><th>勝率</th><th>差</th></tr>"
+    return (
+        f'<div class="box"><h2>ナ・リーグ西地区 順位({season}年)</h2>'
+        f'<table>{head}{"".join(rows)}</table></div>'
+    )
+
+
+def main():
+    today = date.today()
+    season = today.year if today.month >= 3 else today.year - 1
+    blocks = []
+
+    try:
+        start = today - timedelta(days=200)
+        end = today + timedelta(days=14)
+        data = get(f"{API}/schedule?sportId=1&teamId={TEAM_ID}&startDate={start}&endDate={end}")
+        games = [g for d in data.get("dates", []) for g in d.get("games", [])]
+        blocks.append(games_html(games))
+        print("試合データ:", len(games), "試合")
+    except Exception as ex:
+        print("試合データの取得に失敗:", repr(ex))
+
+    try:
+        data = get(f"{API}/standings?leagueId=104&season={season}&standingsTypes=regularSeason")
+        teams = []
+        for rec in data.get("records", []):
+            if rec.get("division", {}).get("id") == DIVISION_ID:
+                teams = rec["teamRecords"]
+        blocks.append(standings_html(season, teams))
+        print("順位表:", len(teams), "チーム")
+    except Exception as ex:
+        print("順位表の取得に失敗:", repr(ex))
+
+    with open("index.html", encoding="utf-8") as f:
+        page = f.read()
+    page = re.sub(re.escape(START) + ".*?" + re.escape(END), "", page, flags=re.S)
+    if not any(blocks):
+        print("差し込む内容がありません")
+        return
+    block = START + CSS + "".join(blocks) + END
+    if "<article>" in page:
+        page = page.replace("<article>", block + "\n<article>", 1)
+    else:
+        page = page.replace("</body>", block + "</body>")
+    with open("index.html", "w", encoding="utf-8") as f:
+        f.write(page)
+    print("試合結果と順位表を index.html に追加しました")
+
+
+if __name__ == "__main__":
+    main()
