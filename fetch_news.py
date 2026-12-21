@@ -3,10 +3,11 @@ import json
 import os
 import re
 import html
+import time
+import urllib.request
 from datetime import datetime, timezone, timedelta
 
 import feedparser
-import anthropic
 
 FEEDS = [
     "https://news.google.com/rss/search?q=Arizona+Diamondbacks&hl=en-US&gl=US&ceid=US:en",
@@ -14,7 +15,8 @@ FEEDS = [
 ]
 MAX_ITEMS = 30
 CACHE_FILE = "translations.json"
-MODEL = "claude-haiku-5-5"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+CLAUDE_MODEL = "claude-haiku-5-5"
 JST = timezone(timedelta(hours=9))
 
 PROMPT = """あなたは野球に詳しい翻訳者です。MLBのニュース記事の英語タイトルと要約を、自然な日本語に翻訳してください。
@@ -46,7 +48,6 @@ def load_articles():
             ts = datetime(*published[:6], tzinfo=timezone.utc) if published else datetime.now(timezone.utc)
             summary = clean(e.get("summary", ""))
             title = clean(e.get("title", ""))
-            # Google Newsの要約はタイトルの繰り返しなので捨てる
             if summary.startswith(title[:30]):
                 summary = ""
             articles.append({
@@ -60,24 +61,62 @@ def load_articles():
     return articles[:MAX_ITEMS]
 
 
-def translate(items):
+def call_gemini(prompt):
+    key = os.environ["GEMINI_API_KEY"]
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
+    body = json.dumps({
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"responseMimeType": "application/json"},
+    }).encode("utf-8")
+    for _ in range(3):
+        try:
+            req = urllib.request.Request(
+                url, data=body,
+                headers={"Content-Type": "application/json", "x-goog-api-key": key},
+            )
+            with urllib.request.urlopen(req, timeout=120) as r:
+                data = json.load(r)
+            return data["candidates"][0]["content"]["parts"][0]["text"]
+        except Exception as ex:
+            print("Gemini呼び出し失敗:", ex)
+            time.sleep(20)
+    return "[]"
+
+
+def call_claude(prompt):
+    import anthropic
     client = anthropic.Anthropic()
+    msg = client.messages.create(
+        model=CLAUDE_MODEL,
+        max_tokens=4000,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    return msg.content[0].text
+
+
+def translate(items):
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        caller = call_claude
+        print("Claudeで翻訳します")
+    elif os.environ.get("GEMINI_API_KEY"):
+        caller = call_gemini
+        print("Geminiで翻訳します")
+    else:
+        print("APIキーが設定されていないので、翻訳せずに英語のまま表示します")
+        return {}
+
     result = {}
     for i in range(0, len(items), 10):
         batch = items[i:i + 10]
         payload = [{"id": a["id"], "title": a["title"], "summary": a["summary"]} for a in batch]
-        msg = client.messages.create(
-            model=MODEL,
-            max_tokens=4000,
-            messages=[{"role": "user", "content": PROMPT + json.dumps(payload, ensure_ascii=False)}],
-        )
-        text = msg.content[0].text.strip()
+        text = caller(PROMPT + json.dumps(payload, ensure_ascii=False)).strip()
         text = re.sub(r"^```(?:json)?|```$", "", text).strip()
         try:
             for r in json.loads(text):
                 result[r["id"]] = {"title_ja": r["title_ja"], "summary_ja": r.get("summary_ja", "")}
         except Exception as ex:
             print("翻訳結果の読み取りに失敗:", ex)
+        time.sleep(5)
     return result
 
 
@@ -142,4 +181,10 @@ def main():
     with open(CACHE_FILE, "w", encoding="utf-8") as f:
         json.dump(cache, f, ensure_ascii=False, indent=1)
     with open("index.html", "w", encoding="utf-8") as f:
-        f.write(build_html
+        f.write(build_html(articles, cache))
+    print("index.html を作成しました")
+
+
+if __name__ == "__main__":
+    main()
+
