@@ -98,3 +98,6 @@ def games_html(games):
     rows = []
     for g in finals:
         me, opp, is_home, when = parse(g)
+
+if __name__ == "__main__":
+    main()
