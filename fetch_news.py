@@ -25,6 +25,7 @@ PROMPT = """あなたは野球に詳しい翻訳者です。MLBのニュース�
 - 選手名はカタカナ表記(例: Corbin Carroll → コービン・キャロル)
 - 野球用語は日本の野球ファンが使う言い方にする
 - 要約が空なら空文字のままにする
+- idは入力の番号をそのまま返す
 - 出力はJSON配列のみ。説明やコードブロックは不要
 入力は {id, title, summary} の配列です。出力は {id, title_ja, summary_ja} の配列にしてください。
 """
@@ -108,14 +109,25 @@ def translate(items):
     result = {}
     for i in range(0, len(items), 10):
         batch = items[i:i + 10]
-        payload = [{"id": a["id"], "title": a["title"], "summary": a["summary"]} for a in batch]
-        text = caller(PROMPT + json.dumps(payload, ensure_ascii=False)).strip()
-        text = re.sub(r"^```(?:json)?|```$", "", text).strip()
+        payload = [
+            {"id": n, "title": a["title"], "summary": a["summary"]}
+            for n, a in enumerate(batch)
+        ]
+        raw = caller(PROMPT + json.dumps(payload, ensure_ascii=False)).strip()
+        text = re.sub(r"^```(?:json)?|```$", "", raw).strip()
         try:
-            for r in json.loads(text):
-                result[r["id"]] = {"title_ja": r["title_ja"], "summary_ja": r.get("summary_ja", "")}
+            data = json.loads(text)
+            if isinstance(data, dict):
+                data = next((v for v in data.values() if isinstance(v, list)), [])
+            for r in data:
+                a = batch[int(r["id"])]
+                result[a["id"]] = {
+                    "title_ja": r["title_ja"],
+                    "summary_ja": r.get("summary_ja", ""),
+                }
         except Exception as ex:
-            print("翻訳結果の読み取りに失敗:", ex)
+            print("翻訳結果の読み取りに失敗:", repr(ex))
+            print("返ってきた内容の先頭:", raw[:300])
         time.sleep(5)
     return result
 
