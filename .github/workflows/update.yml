@@ -21,6 +21,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - run: python fetch_games.py
       - name: 変更をコミット
         run: |
           git config user.name "github-actions"
@@ -28,4 +29,3 @@ jobs:
           git add index.html translations.json
           git diff --staged --quiet || git commit -m "ニュース更新"
           git push
-
