@@ -1,4 +1,4 @@
-"""Dバックスのニュースを集めて日本語に翻訳・要約し、index.html を作るスクリプト"""
+"""Dbacksのニュースを集めて日本語に翻訳・要約し、index.html を作るスクリプト"""
 import json
 import os
 import re
@@ -16,14 +16,15 @@ FEEDS = [
 ]
 MAX_ITEMS = 30
 CACHE_FILE = "translations.json"
-CACHE_VERSION = 2
+CACHE_VERSION = 3
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 CLAUDE_MODEL = "claude-haiku-5-5"
 JST = timezone(timedelta(hours=9))
 
 PROMPT = """あなたは野球に詳しい翻訳者です。MLBのニュース記事を日本語にしてください。
 ルール:
-- Arizona Diamondbacks は「Dバックス」と訳す
+- Arizona Diamondbacks は「Dbacks」と書く
+- 他のチーム名もカタカナにせず、英語のまま書く(例: Dodgers, Padres, Red Sox, Angels)
 - 選手名はカタカナ表記(例: Corbin Carroll → コービン・キャロル)
 - 野球用語は日本の野球ファンが使う言い方にする
 - title は自然な日本語のタイトルに翻訳する
@@ -181,7 +182,7 @@ def build_html(articles, cache):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dバックス ニュース</title>
+<title>Dbacks ニュース</title>
 <style>
   :root {{ --bg:#fff; --fg:#222; --sub:#666; --card:#f6f3f4; --accent:#a71930; }}
   @media (prefers-color-scheme: dark) {{
@@ -198,7 +199,7 @@ def build_html(articles, cache):
 </style>
 </head>
 <body>
-<h1>🐍 Dバックス ニュース</h1>
+<h1>🐍 Dbacks ニュース</h1>
 <p class="meta">最終更新: {updated}</p>
 {''.join(cards)}
 </body>
