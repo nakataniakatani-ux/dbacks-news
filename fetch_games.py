@@ -1,4 +1,4 @@
-"""試合結果と順位表を取得して、index.html に差し込むスクリプト"""
+"""試合結果・地区順位・ワイルドカードを取得して、index.html に差し込むスクリプト"""
 import json
 import re
 import html
@@ -8,6 +8,7 @@ from datetime import datetime, timezone, timedelta, date
 API = "https://statsapi.mlb.com/api/v1"
 TEAM_ID = 109        # Dバックス
 DIVISION_ID = 203    # ナ・リーグ西地区
+WILDCARD_SPOTS = 3   # ワイルドカード出場枠
 JST = timezone(timedelta(hours=9))
 START, END = "<!--GAMES-->", "<!--/GAMES-->"
 
@@ -38,6 +39,7 @@ CSS = """<style>
 .box td:first-child,.box th:first-child{text-align:left}
 .box th{color:var(--sub);font-weight:normal;font-size:.8rem}
 .box tr.me{font-weight:bold}
+.box tr.cut td{border-bottom:2px dashed #a71930}
 .win{color:#2e8b57;font-weight:bold}
 .lose{color:#c0392b;font-weight:bold}
 </style>"""
@@ -121,6 +123,44 @@ def standings_html(season, teams):
     )
 
 
+def wildcard_html(season, all_teams):
+    """地区首位以外のチームを勝率順に並べ、上位3チームを出場圏とする"""
+    cands = [t for t in all_teams if str(t.get("divisionRank")) != "1"]
+    if len(cands) <= WILDCARD_SPOTS:
+        return ""
+    cands.sort(key=lambda t: (float(t["winningPercentage"]), t["wins"]), reverse=True)
+    cands = cands[:8]
+    ref = cands[WILDCARD_SPOTS - 1]
+    ref_diff = ref["wins"] - ref["losses"]
+
+    rows = []
+    for i, t in enumerate(cands, 1):
+        diff = ((t["wins"] - t["losses"]) - ref_diff) / 2
+        if diff > 0:
+            gap = f"+{diff:g}"
+        elif diff == 0:
+            gap = "-"
+        else:
+            gap = f"{-diff:g}"
+        classes = []
+        if t["team"]["id"] == TEAM_ID:
+            classes.append("me")
+        if i == WILDCARD_SPOTS:
+            classes.append("cut")
+        cls = f' class="{" ".join(classes)}"' if classes else ""
+        name = html.escape(ja(t["team"]["name"]))
+        rows.append(
+            f'<tr{cls}><td>{i}. {name}</td><td>{t["wins"]}</td><td>{t["losses"]}</td>'
+            f'<td>{t["winningPercentage"]}</td><td>{gap}</td></tr>'
+        )
+    head = "<tr><th>チーム</th><th>勝</th><th>敗</th><th>勝率</th><th>差</th></tr>"
+    note = '<p class="meta">地区首位を除く。点線より上が出場圏(3位との差)</p>'
+    return (
+        f'<div class="box"><h2>ナ・リーグ ワイルドカード争い({season}年)</h2>'
+        f'<table>{head}{"".join(rows)}</table>{note}</div>'
+    )
+
+
 def main():
     today = date.today()
     season = today.year if today.month >= 3 else today.year - 1
@@ -138,12 +178,15 @@ def main():
 
     try:
         data = get(f"{API}/standings?leagueId=104&season={season}&standingsTypes=regularSeason")
-        teams = []
+        div_teams, all_teams = [], []
         for rec in data.get("records", []):
+            all_teams.extend(rec["teamRecords"])
             if rec.get("division", {}).get("id") == DIVISION_ID:
-                teams = rec["teamRecords"]
-        blocks.append(standings_html(season, teams))
-        print("順位表:", len(teams), "チーム")
+                div_teams = rec["teamRecords"]
+        blocks.append(standings_html(season, div_teams))
+        print("地区順位:", len(div_teams), "チーム")
+        blocks.append(wildcard_html(season, all_teams))
+        print("ワイルドカード:", len(all_teams), "チームから算出")
     except Exception as ex:
         print("順位表の取得に失敗:", repr(ex))
 
