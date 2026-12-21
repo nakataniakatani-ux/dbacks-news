@@ -27,16 +27,18 @@ CREDIT = (
 TWO_WORD = ("Red Sox", "White Sox", "Blue Jays")
 
 CSS = """<style>
-:root{--bg:#0d0709;--fg:#f2ece0;--sub:#b9a99a;--card:rgba(24,11,14,.90);--accent:#e3d4ad}
+:root{--bg:#0d0709;--fg:#f2ece0;--sub:#b9a99a;--card:rgba(24,11,14,.90);
+  --accent:#e3d4ad;--teal:#30ced8}
 body::before{content:"";position:fixed;inset:0;z-index:-1;
   background:linear-gradient(180deg,rgba(30,30,32,.66),rgba(10,10,12,.88)),
   url("__BG__") center/cover no-repeat}
 body{max-width:1080px}
 h1{background:linear-gradient(90deg,#a71930,#3a0a14 70%,#000);color:#e3d4ad;
-  padding:12px 16px;border-radius:12px;margin:8px 0 6px;font-size:1.35rem}
+  padding:12px 16px;border-radius:12px;margin:8px 0 6px;font-size:1.35rem;
+  border-bottom:3px solid var(--teal)}
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .jump{margin:8px 0;font-size:.9rem}
-.jump a{color:#e3d4ad}
+.jump a{color:var(--teal)}
 #side{scroll-margin-top:12px}
 @media (min-width:860px){
   .layout{grid-template-columns:minmax(0,1fr) 340px;align-items:start;gap:24px}
@@ -47,19 +49,21 @@ h1{background:linear-gradient(90deg,#a71930,#3a0a14 70%,#000);color:#e3d4ad;
   box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .box{padding:12px 14px;margin:0 0 12px}
 article .ja{color:#f2ece0}
-article .ja:hover{color:#e3d4ad;text-decoration:underline}
+article .ja:hover{color:var(--teal);text-decoration:underline}
 .box h2,.sec{font-size:1rem;margin:0 0 8px;color:#e3d4ad}
-.sec{margin:8px 0;border-left:4px solid #a71930;padding-left:8px}
+.box h2{border-bottom:1px solid rgba(48,206,216,.35);padding-bottom:6px;margin-bottom:6px}
+.sec{margin:8px 0;border-left:4px solid var(--teal);padding-left:8px}
 .box table{width:100%;border-collapse:collapse;font-size:.9rem}
 .box td,.box th{padding:5px 6px;text-align:right;border-bottom:1px solid rgba(227,212,173,.12)}
 .box tr:last-child td{border-bottom:none}
 .box td:first-child,.box th:first-child{text-align:left}
 .box th{color:var(--sub);font-weight:normal;font-size:.78rem}
 .box tr.me{background:rgba(167,25,48,.40);font-weight:bold;color:#fff}
-.box tr.cut td{border-bottom:2px dashed #a71930}
+.box tr.me td:first-child{border-left:3px solid var(--teal)}
+.box tr.cut td{border-bottom:2px dashed var(--teal)}
 .pill{display:inline-block;min-width:1.9em;text-align:center;border-radius:6px;
   padding:1px 6px;font-weight:bold;font-size:.85rem}
-.pill.win{background:#e3d4ad;color:#1a0a0d}
+.pill.win{background:var(--teal);color:#06292c}
 .pill.lose{background:#5a4a4d;color:#e8e0d8}
 .pill.draw{background:#7a6a60;color:#fff}
 .credit{margin-top:24px;text-align:center}
