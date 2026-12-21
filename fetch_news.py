@@ -27,7 +27,8 @@ PROMPT = """あなたは野球に詳しい翻訳者です。MLBのニュース�
 - 要約が空なら空文字のままにする
 - idは入力の番号をそのまま返す
 - 出力はJSON配列のみ。説明やコードブロックは不要
-入力は {id, title, summary} の配列です。出力は {id, title_ja, summary_ja} の配列にしてください。
+入力は {id, title, summary} の配列です。
+出力は、必ず title_ja と summary_ja という項目名を使い、{id, title_ja, summary_ja} の配列にしてください。
 """
 
 
@@ -122,8 +123,8 @@ def translate(items):
             for r in data:
                 a = batch[int(r["id"])]
                 result[a["id"]] = {
-                    "title_ja": r["title_ja"],
-                    "summary_ja": r.get("summary_ja", ""),
+                    "title_ja": r.get("title_ja") or r.get("title", ""),
+                    "summary_ja": r.get("summary_ja") or r.get("summary", ""),
                 }
         except Exception as ex:
             print("翻訳結果の読み取りに失敗:", repr(ex))
