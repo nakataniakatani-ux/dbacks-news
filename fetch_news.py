@@ -182,7 +182,7 @@ def build_html(articles, cache):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dbacks ニュース</title>
+<title>Diamondbacks ニュースまとめ</title>
 <style>
   :root {{ --bg:#fff; --fg:#222; --sub:#666; --card:#f6f3f4; --accent:#a71930; }}
   @media (prefers-color-scheme: dark) {{
@@ -199,7 +199,7 @@ def build_html(articles, cache):
 </style>
 </head>
 <body>
-<h1>🐍 Dbacks ニュース</h1>
+<h1>🐍 Diamondbacks ニュースまとめ</h1>
 <p class="meta">最終更新: {updated}</p>
 {''.join(cards)}
 </body>
