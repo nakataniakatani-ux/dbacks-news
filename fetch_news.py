@@ -15,16 +15,17 @@ FEEDS = [
     "https://www.mlb.com/dbacks/feeds/news/rss.xml",
     "https://www.azsnakepit.com/rss/index.xml",
 ]
-MAX_ITEMS = 30
+MAX_ITEMS = 30       # 表示する記事数
+LOAD_ITEMS = 40      # 重複を除く前に読み込む記事数
 CACHE_FILE = "translations.json"
 CACHE_VERSION = 3
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 CLAUDE_MODEL = "claude-haiku-5-5"
 JST = timezone(timedelta(hours=9))
 
-# 重複判定のきびしさ(小さくすると、より多く重複とみなす)
-JACCARD_LIMIT = 0.7
-RATIO_LIMIT = 0.88
+# 題名による重複判定のきびしさ(小さくすると、より多く重複とみなす)
+JACCARD_LIMIT = 0.6
+RATIO_LIMIT = 0.85
 
 PROMPT = """あなたは野球に詳しい翻訳者です。MLBのニュース記事を日本語にしてください。
 ルール:
@@ -39,6 +40,17 @@ PROMPT = """あなたは野球に詳しい翻訳者です。MLBのニュース�
 - 出力はJSON配列のみ。説明やコードブロックは不要
 入力は {id, title, summary, body} の配列です。
 出力は、必ず title_ja と summary_ja という項目名を使い、{id, title_ja, summary_ja} の配列にしてください。
+"""
+
+DEDUPE_PROMPT = """次は野球ニュース記事の題名の一覧です({id, title} の配列)。
+同じ出来事・同じ話題を扱っている記事(媒体が違っても内容が同じもの)を探して、グループにしてください。
+ルール:
+- 同じ出来事についての記事だけを同じグループにする(言い回しや媒体が違ってもよい)
+- 同じ選手やチームの記事でも、別の出来事・別の回なら別のグループにする
+- 迷うときは、まとめずに別にする
+- 重複のあるグループだけを、idの配列の配列で出力する(例: [[0,5],[3,8,9]])
+- 重複がなければ [] と出力する
+- 出力はJSONのみ。説明やコードブロックは不要
 """
 
 
@@ -130,8 +142,8 @@ def load_articles():
     articles.sort(key=lambda a: a["time"], reverse=True)
     before = len(articles)
     articles = dedupe(articles)
-    print(f"重複記事を {before - len(articles)} 件除外しました")
-    return articles[:MAX_ITEMS]
+    print(f"題名の比較で重複記事を {before - len(articles)} 件除外しました")
+    return articles[:LOAD_ITEMS]
 
 
 def call_gemini(prompt):
@@ -167,16 +179,28 @@ def call_claude(prompt):
     return msg.content[0].text
 
 
-def translate(items):
+def get_caller():
     if os.environ.get("ANTHROPIC_API_KEY"):
-        caller = call_claude
-        print("Claudeで翻訳します")
-    elif os.environ.get("GEMINI_API_KEY"):
-        caller = call_gemini
-        print("Geminiで翻訳します")
-    else:
+        return call_claude
+    if os.environ.get("GEMINI_API_KEY"):
+        return call_gemini
+    return None
+
+
+def parse_json(raw):
+    text = re.sub(r"^```(?:json)?|```$", "", raw.strip()).strip()
+    data = json.loads(text)
+    if isinstance(data, dict):
+        data = next((v for v in data.values() if isinstance(v, list)), [])
+    return data
+
+
+def translate(items):
+    caller = get_caller()
+    if caller is None:
         print("APIキーが設定されていないので、翻訳せずに英語のまま表示します")
         return {}
+    print("Claudeで翻訳します" if caller is call_claude else "Geminiで翻訳します")
 
     result = {}
     for i in range(0, len(items), 10):
@@ -185,13 +209,9 @@ def translate(items):
             {"id": n, "title": a["title"], "summary": a["summary"], "body": a["body"]}
             for n, a in enumerate(batch)
         ]
-        raw = caller(PROMPT + json.dumps(payload, ensure_ascii=False)).strip()
-        text = re.sub(r"^```(?:json)?|```$", "", raw).strip()
+        raw = caller(PROMPT + json.dumps(payload, ensure_ascii=False))
         try:
-            data = json.loads(text)
-            if isinstance(data, dict):
-                data = next((v for v in data.values() if isinstance(v, list)), [])
-            for r in data:
+            for r in parse_json(raw):
                 a = batch[int(r["id"])]
                 result[a["id"]] = {
                     "v": CACHE_VERSION,
@@ -203,6 +223,40 @@ def translate(items):
             print("返ってきた内容の先頭:", raw[:300])
         time.sleep(5)
     return result
+
+
+def ai_dedupe(articles, cache):
+    """日本語の題名をAIに見せて、同じ出来事の記事を1件にまとめる"""
+    caller = get_caller()
+    if caller is None or len(articles) < 2:
+        return articles
+
+    def jp_title(a):
+        return cache.get(a["id"], {}).get("title_ja") or a["title"]
+
+    items = [{"id": n, "title": jp_title(a)} for n, a in enumerate(articles)]
+    try:
+        raw = caller(DEDUPE_PROMPT + json.dumps(items, ensure_ascii=False))
+        groups = parse_json(raw)
+    except Exception as ex:
+        print("AIの重複判定に失敗(題名比較のみで続行):", repr(ex))
+        return articles
+
+    remove = set()
+    for g in groups:
+        try:
+            idx = [int(i) for i in g if 0 <= int(i) < len(articles) and int(i) not in remove]
+        except (TypeError, ValueError):
+            continue
+        if len(idx) < 2:
+            continue
+        best = max(idx, key=lambda i: quality(articles[i]))
+        for i in idx:
+            if i != best:
+                remove.add(i)
+                print("AI判定で除外:", jp_title(articles[i]), "→ 残す:", jp_title(articles[best]))
+    print(f"AI判定で重複記事を {len(remove)} 件除外しました")
+    return [a for i, a in enumerate(articles) if i not in remove]
 
 
 def build_html(articles, cache):
@@ -223,56 +277,3 @@ def build_html(articles, cache):
     return f"""<!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Diamondbacks ニュースまとめ</title>
-<style>
-  :root {{ --bg:#fff; --fg:#222; --sub:#666; --card:#f6f3f4; --accent:#a71930; }}
-  @media (prefers-color-scheme: dark) {{
-    :root {{ --bg:#16161a; --fg:#eee; --sub:#aaa; --card:#23232a; --accent:#e3d4ad; }}
-  }}
-  body {{ font-family:-apple-system,"Hiragino Sans",sans-serif; background:var(--bg); color:var(--fg);
-         max-width:720px; margin:0 auto; padding:16px; line-height:1.6; }}
-  h1 {{ color:var(--accent); font-size:1.4rem; }}
-  article {{ background:var(--card); border-radius:10px; padding:12px 14px; margin:12px 0; }}
-  .ja {{ font-weight:bold; color:var(--fg); text-decoration:none; font-size:1.05rem; }}
-  .en {{ color:var(--sub); font-size:.8rem; margin:4px 0; }}
-  .sum {{ font-size:.9rem; margin:6px 0; }}
-  .meta {{ color:var(--sub); font-size:.75rem; margin:0; }}
-</style>
-</head>
-<body>
-<h1>🐍 Diamondbacks ニュースまとめ</h1>
-<p class="meta">最終更新: {updated}</p>
-{''.join(cards)}
-</body>
-</html>"""
-
-
-def main():
-    cache = {}
-    if os.path.exists(CACHE_FILE):
-        with open(CACHE_FILE, encoding="utf-8") as f:
-            cache = json.load(f)
-
-    articles = load_articles()
-    new_items = [a for a in articles if cache.get(a["id"], {}).get("v") != CACHE_VERSION]
-    print(f"記事 {len(articles)} 件、うち新規・更新 {len(new_items)} 件を処理します")
-    for a in new_items:
-        if not a["body"]:
-            a["body"] = fetch_body(a["id"])
-    print("本文を取得できた記事:", sum(1 for a in new_items if a["body"]), "件")
-    if new_items:
-        cache.update(translate(new_items))
-
-    keep = {a["id"] for a in articles}
-    cache = {k: v for k, v in cache.items() if k in keep}
-    with open(CACHE_FILE, "w", encoding="utf-8") as f:
-        json.dump(cache, f, ensure_ascii=False, indent=1)
-    with open("index.html", "w", encoding="utf-8") as f:
-        f.write(build_html(articles, cache))
-    print("index.html を作成しました")
-
-
-if __name__ == "__main__":
-    main()
