@@ -1,4 +1,5 @@
 """Dbacksのニュースを集めて日本語に翻訳・要約し、index.html を作るスクリプト"""
+import difflib
 import json
 import os
 import re
@@ -21,6 +22,10 @@ GEMINI_MODEL = "gemini-3.5-flash-lite"
 CLAUDE_MODEL = "claude-haiku-5-5"
 JST = timezone(timedelta(hours=9))
 
+# 重複判定のきびしさ(小さくすると、より多く重複とみなす)
+JACCARD_LIMIT = 0.7
+RATIO_LIMIT = 0.88
+
 PROMPT = """あなたは野球に詳しい翻訳者です。MLBのニュース記事を日本語にしてください。
 ルール:
 - Arizona Diamondbacks は「Dbacks」と書く
@@ -40,6 +45,41 @@ PROMPT = """あなたは野球に詳しい翻訳者です。MLBのニュース�
 def clean(text):
     text = re.sub(r"<[^>]+>", " ", text or "")
     return re.sub(r"\s+", " ", html.unescape(text)).strip()
+
+
+def norm_title(t):
+    """題名から媒体名(' - Yahoo Sports' など)を除き、単語のリストにする"""
+    t = re.sub(r"\s[-–—|]\s[^-–—|]{2,40}$", "", t)
+    return re.findall(r"[a-z0-9]+", t.lower())
+
+
+def similar(a, b):
+    ta, tb = norm_title(a), norm_title(b)
+    if not ta or not tb:
+        return False
+    sa, sb = set(ta), set(tb)
+    jaccard = len(sa & sb) / len(sa | sb)
+    ratio = difflib.SequenceMatcher(None, " ".join(ta), " ".join(tb)).ratio()
+    return jaccard >= JACCARD_LIMIT or ratio >= RATIO_LIMIT
+
+
+def quality(a):
+    """重複したとき、どちらを残すか(本文があり、要約が長いほうが良い)"""
+    return (1 if a["body"] else 0, len(a["summary"]))
+
+
+def dedupe(articles):
+    kept = []
+    for a in articles:
+        for i, k in enumerate(kept):
+            if similar(a["title"], k["title"]):
+                if quality(a) > quality(k):
+                    kept[i] = a
+                break
+        else:
+            kept.append(a)
+    kept.sort(key=lambda x: x["time"], reverse=True)
+    return kept
 
 
 def fetch_body(url):
@@ -88,6 +128,9 @@ def load_articles():
                 "time": ts,
             })
     articles.sort(key=lambda a: a["time"], reverse=True)
+    before = len(articles)
+    articles = dedupe(articles)
+    print(f"重複記事を {before - len(articles)} 件除外しました")
     return articles[:MAX_ITEMS]
 
 
