@@ -277,3 +277,59 @@ def build_html(articles, cache):
     return f"""<!DOCTYPE html>
 <html lang="ja">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diamondbacks ニュースまとめ</title>
+<style>
+  :root {{ --bg:#fff; --fg:#222; --sub:#666; --card:#f6f3f4; --accent:#a71930; }}
+  @media (prefers-color-scheme: dark) {{
+    :root {{ --bg:#16161a; --fg:#eee; --sub:#aaa; --card:#23232a; --accent:#e3d4ad; }}
+  }}
+  body {{ font-family:-apple-system,"Hiragino Sans",sans-serif; background:var(--bg); color:var(--fg);
+         max-width:720px; margin:0 auto; padding:16px; line-height:1.6; }}
+  h1 {{ color:var(--accent); font-size:1.4rem; }}
+  article {{ background:var(--card); border-radius:10px; padding:12px 14px; margin:12px 0; }}
+  .ja {{ font-weight:bold; color:var(--fg); text-decoration:none; font-size:1.05rem; }}
+  .en {{ color:var(--sub); font-size:.8rem; margin:4px 0; }}
+  .sum {{ font-size:.9rem; margin:6px 0; }}
+  .meta {{ color:var(--sub); font-size:.75rem; margin:0; }}
+</style>
+</head>
+<body>
+<h1>🐍 Diamondbacks ニュースまとめ</h1>
+<p class="meta">最終更新: {updated}</p>
+{''.join(cards)}
+</body>
+</html>"""
+
+
+def main():
+    cache = {}
+    if os.path.exists(CACHE_FILE):
+        with open(CACHE_FILE, encoding="utf-8") as f:
+            cache = json.load(f)
+
+    candidates = load_articles()
+    new_items = [a for a in candidates if cache.get(a["id"], {}).get("v") != CACHE_VERSION]
+    print(f"記事 {len(candidates)} 件、うち新規・更新 {len(new_items)} 件を処理します")
+    for a in new_items:
+        if not a["body"]:
+            a["body"] = fetch_body(a["id"])
+    print("本文を取得できた記事:", sum(1 for a in new_items if a["body"]), "件")
+    if new_items:
+        cache.update(translate(new_items))
+
+    articles = ai_dedupe(candidates, cache)[:MAX_ITEMS]
+
+    # 除外した記事の翻訳も保存しておく(次回の翻訳のやり直しを防ぐ)
+    keep = {a["id"] for a in candidates}
+    cache = {k: v for k, v in cache.items() if k in keep}
+    with open(CACHE_FILE, "w", encoding="utf-8") as f:
+        json.dump(cache, f, ensure_ascii=False, indent=1)
+    with open("index.html", "w", encoding="utf-8") as f:
+        f.write(build_html(articles, cache))
+    print("index.html を作成しました")
+
+
+if __name__ == "__main__":
+    main()
