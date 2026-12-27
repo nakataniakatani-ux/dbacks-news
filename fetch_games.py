@@ -25,12 +25,6 @@ CREDIT = (
     '米空軍(パブリックドメイン)via Wikimedia Commons</p>'
 )
 
-# フォント(Google Fonts): 見出し・数字=Barlow Condensed / 本文・日本語=標準フォント
-FONT_URL = (
-    "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700"
-    "&display=swap"
-)
-
 TWO_WORD = ("Red Sox", "White Sox", "Blue Jays")
 
 TABS = (
@@ -57,18 +51,16 @@ TABS_JS = """<script>
 })();
 </script>"""
 
+# フォントは全体を標準フォントに統一(Googleフォントは使わない)
 CSS = """<style>
-@import url("__FONT__");
 :root{--bg:#0d0709;--fg:#f2ece0;--sub:#b9a99a;--card:rgba(24,11,14,.90);
-  --accent:#e3d4ad;--teal:#30ced8;
-  --head:"Barlow Condensed","Hiragino Sans",-apple-system,sans-serif}
+  --accent:#e3d4ad;--teal:#30ced8}
 body::before{content:"";position:fixed;inset:0;z-index:-1;
   background:linear-gradient(180deg,rgba(30,30,32,.66),rgba(10,10,12,.88)),
   url("__BG__") center/cover no-repeat}
 body{max-width:1080px}
-h1{font-family:var(--head);font-weight:700;letter-spacing:.04em;
-  background:linear-gradient(90deg,#a71930,#3a0a14 70%,#000);color:#e3d4ad;
-  padding:12px 16px;border-radius:12px;margin:8px 0 6px;font-size:1.6rem;
+h1{background:linear-gradient(90deg,#a71930,#3a0a14 70%,#000);color:#e3d4ad;
+  padding:12px 16px;border-radius:12px;margin:8px 0 6px;font-size:1.35rem;
   border-bottom:3px solid var(--teal)}
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .jump{margin:8px 0;font-size:.9rem}
@@ -81,7 +73,7 @@ h1{font-family:var(--head);font-weight:700;letter-spacing:.04em;
 }
 .tabs{display:flex;gap:6px;margin:0 0 10px}
 .tabs button{flex:1;padding:8px 0;border:0;border-bottom:3px solid transparent;border-radius:8px;
-  cursor:pointer;font-family:var(--head);font-weight:700;font-size:1.05rem;letter-spacing:.04em;
+  cursor:pointer;font:inherit;font-weight:bold;font-size:.9rem;
   background:rgba(24,11,14,.90);color:#b9a99a}
 .tabs button.on{color:#e3d4ad;border-bottom-color:var(--teal);background:#2a1217}
 .box,article{background:var(--card);border-top:3px solid #a71930;border-radius:10px;
@@ -89,27 +81,24 @@ h1{font-family:var(--head);font-weight:700;letter-spacing:.04em;
 .box{padding:12px 14px;margin:0 0 12px}
 article .ja{color:#f2ece0}
 article .ja:hover{color:var(--teal);text-decoration:underline}
-.box h2,.sec{font-family:var(--head);font-weight:700;letter-spacing:.04em;
-  font-size:1.15rem;margin:0 0 8px;color:#e3d4ad}
+.box h2,.sec{font-size:1rem;margin:0 0 8px;color:#e3d4ad}
 .box h2{border-bottom:1px solid rgba(48,206,216,.35);padding-bottom:6px;margin-bottom:6px}
 .sec{margin:8px 0;border-left:4px solid var(--teal);padding-left:8px}
-.box table{width:100%;border-collapse:collapse;font-size:1rem}
-.box td,.box th{padding:4px 6px;text-align:right;border-bottom:1px solid rgba(227,212,173,.12);
-  font-family:var(--head);font-weight:500;letter-spacing:.02em}
+.box table{width:100%;border-collapse:collapse;font-size:.9rem}
+.box td,.box th{padding:4px 6px;text-align:right;border-bottom:1px solid rgba(227,212,173,.12)}
 .box tr:last-child td{border-bottom:none}
 .box td:first-child,.box th:first-child{text-align:left}
-.box th{color:var(--sub);font-weight:500;font-size:.88rem}
-.box tr.me{background:rgba(167,25,48,.40);color:#fff}
-.box tr.me td{font-weight:700}
+.box th{color:var(--sub);font-weight:normal;font-size:.78rem}
+.box tr.me{background:rgba(167,25,48,.40);font-weight:bold;color:#fff}
 .box tr.me td:first-child{border-left:3px solid var(--teal)}
 .box tr.cut td{border-bottom:2px dashed var(--teal)}
 .pill{display:inline-block;min-width:1.9em;text-align:center;border-radius:6px;
-  padding:1px 6px;font-weight:700;font-size:.9rem}
+  padding:1px 6px;font-weight:bold;font-size:.85rem}
 .pill.win{background:var(--teal);color:#06292c}
 .pill.lose{background:#5a4a4d;color:#e8e0d8}
 .pill.draw{background:#7a6a60;color:#fff}
 .credit{margin-top:24px;text-align:center}
-</style>""".replace("__BG__", BG_URL).replace("__FONT__", FONT_URL)
+</style>""".replace("__BG__", BG_URL)
 
 
 def get(url):
