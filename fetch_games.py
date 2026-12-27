@@ -51,6 +51,96 @@ TABS_JS = """<script>
 })();
 </script>"""
 
+# 「今日の試合」: ブラウザからMLBのデータを直接読んで、自動更新する
+LIVE_JS = """<script>
+(function(){
+  var TEAM=109, el=document.getElementById('live');
+  if(!el)return;
+  var test=new URLSearchParams(location.search).get('testdate');
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function tname(n){
+    if(n.indexOf('Diamondbacks')>-1)return 'Dbacks';
+    var two=['Red Sox','White Sox','Blue Jays'];
+    for(var i=0;i<two.length;i++){if(n.slice(-two[i].length)===two[i])return two[i];}
+    var p=n.split(' ');return p[p.length-1];
+  }
+  function etDate(off){
+    return new Date(Date.now()+off*864e5).toLocaleDateString('en-CA',{timeZone:'America/New_York'});
+  }
+  function pick(gs){
+    var now=Date.now();
+    function t(g){return new Date(g.gameDate).getTime();}
+    function st(g){return g.status.abstractGameState;}
+    var rules=[
+      function(g){return st(g)==='Live';},
+      function(g){return st(g)==='Final'&&now-t(g)>0&&now-t(g)<10*36e5;},
+      function(g){return st(g)==='Preview'&&t(g)-now<24*36e5&&t(g)-now>-6*36e5;},
+      function(g){return st(g)==='Final'&&now-t(g)>0&&now-t(g)<20*36e5;}
+    ];
+    for(var i=0;i<rules.length;i++){
+      var c=gs.filter(rules[i]).sort(function(a,b){return i===2?t(a)-t(b):t(b)-t(a);});
+      if(c.length)return c[0];
+    }
+    return null;
+  }
+  function render(g){
+    var ls=g.linescore||{}, a=g.teams.away, h=g.teams.home;
+    var state=g.status.abstractGameState, d=g.status.detailedState||'';
+    var jd=new Date(g.gameDate).toLocaleString('ja-JP',
+      {timeZone:'Asia/Tokyo',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+    var title,sub='',pill='';
+    if(state==='Live'){
+      title='<span class="dot"></span>試合中';
+      var n=ls.currentInning, s=ls.inningState;
+      var m={Top:'回表',Bottom:'回裏',Middle:'回表終了',End:'回裏終了'};
+      sub=(n&&m[s])?(n+m[s]):d;
+      if((s==='Top'||s==='Bottom')&&ls.outs!=null)sub+=' '+ls.outs+'アウト';
+      if(/delay/i.test(d))sub='中断中';
+      if(/suspend/i.test(d))sub='サスペンド';
+    }else if(state==='Final'){
+      title='試合結果(速報)';
+      sub='試合終了 ・ '+jd;
+      var me=(a.team.id===TEAM)?a:h, op=(a.team.id===TEAM)?h:a;
+      if(me.score>op.score)pill=' <span class="pill win">勝</span>';
+      else if(me.score<op.score)pill=' <span class="pill lose">負</span>';
+      else pill=' <span class="pill draw">分</span>';
+    }else{
+      title='今日の試合';
+      sub=/postpone|cancel/i.test(d)?'中止・延期':('開始 '+jd+'(日本時間)');
+    }
+    if(test)title+=' <span class="meta">(テスト: '+esc(test)+')</span>';
+    function row(t){
+      var me=t.team.id===TEAM;
+      var sc=(t.score!=null&&state!=='Preview')?t.score:'';
+      return '<div class="lv-team'+(me?' me':'')+'"><span>'+esc(tname(t.team.name))+
+        '</span><span class="lv-n">'+sc+'</span></div>';
+    }
+    return '<div class="box live"><h2>'+title+'</h2>'+row(a)+row(h)+
+      '<p class="lv-sub">'+esc(sub)+pill+'</p></div>';
+  }
+  function load(){
+    var s=test||etDate(-1), e=test||etDate(1);
+    fetch('https://statsapi.mlb.com/api/v1/schedule?sportId=1&teamId='+TEAM+
+      '&startDate='+s+'&endDate='+e+'&hydrate=linescore')
+    .then(function(r){return r.json();})
+    .then(function(d){
+      var gs=[];
+      (d.dates||[]).forEach(function(x){gs=gs.concat(x.games||[]);});
+      var g=test?gs[0]:pick(gs);
+      el.innerHTML=g?render(g):'';
+      var live=g&&g.status.abstractGameState==='Live';
+      if(!test)setTimeout(load,live?30000:300000);
+    })
+    .catch(function(err){
+      console.log('live score error',err);
+      if(!test)setTimeout(load,300000);
+    });
+  }
+  load();
+})();
+</script>"""
+
 # フォントは全体を標準フォントに統一(Googleフォントは使わない)
 CSS = """<style>
 :root{--bg:#0d0709;--fg:#f2ece0;--sub:#b9a99a;--card:rgba(24,11,14,.90);
@@ -97,6 +187,14 @@ article .ja:hover{color:var(--teal);text-decoration:underline}
 .pill.win{background:var(--teal);color:#06292c}
 .pill.lose{background:#5a4a4d;color:#e8e0d8}
 .pill.draw{background:#7a6a60;color:#fff}
+.live .lv-team{display:flex;justify-content:space-between;align-items:center;
+  font-size:1.25rem;padding:4px 6px;border-radius:6px}
+.live .lv-team.me{background:rgba(167,25,48,.40);font-weight:bold;color:#fff}
+.live .lv-n{font-size:1.5rem;font-weight:bold;min-width:1.5em;text-align:right}
+.live .lv-sub{margin:8px 0 0;color:var(--teal);font-size:.95rem}
+.dot{display:inline-block;width:.6em;height:.6em;border-radius:50%;background:#e5322d;
+  margin-right:.4em;animation:blink 1.2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
 .credit{margin-top:24px;text-align:center}
 </style>""".replace("__BG__", BG_URL)
 
@@ -265,10 +363,10 @@ def main():
 
     aside = (
         START + CSS + '<aside id="side">' + TABS
-        + '<section class="panel">' + games_block + "</section>"
+        + '<section class="panel"><div id="live"></div>' + games_block + "</section>"
         + '<section class="panel">' + standings_block + wildcard_block + "</section>"
         + '<section class="panel">' + P3 + "</section>"
-        + "</aside>" + TABS_JS + END
+        + "</aside>" + TABS_JS + LIVE_JS + END
     )
     first = page.find("<article>")
     last = page.rfind("</article>")
