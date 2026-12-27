@@ -8,28 +8,26 @@ from datetime import date
 API = "https://statsapi.mlb.com/api/v1"
 TEAM_ID = 109        # Dbacks
 START, END = "<!--PLAYERS-->", "<!--/PLAYERS-->"
+MARKER = "<!--P3-->"
 TOP = 5
 FG_URL = "https://www.fangraphs.com/teams/diamondbacks"
 
 # (表示名, 項目名, 大きいほど上位か, 最低条件)
 HITTING = [
-    ("本塁打", "homeRuns", True, None),
-    ("打率", "avg", True, "pa"),
-    ("打点", "rbi", True, None),
-    ("盗塁", "stolenBases", True, None),
     ("OPS", "ops", True, "pa"),
-    ("安打", "hits", True, None),
     ("出塁率", "obp", True, "pa"),
+    ("長打率", "slg", True, "pa"),
+    ("本塁打", "homeRuns", True, None),
+    ("盗塁", "stolenBases", True, None),
 ]
 PITCHING = [
     ("防御率", "era", False, "ip"),
-    ("勝利", "wins", True, None),
-    ("奪三振", "strikeOuts", True, None),
-    ("セーブ", "saves", True, None),
-    ("ホールド", "holds", True, None),
-    ("WHIP", "whip", False, "ip"),
+    ("イニング数", "inningsPitched", True, None),
+    ("K%", "kPct", True, "ip"),
+    ("BB%", "bbPct", False, "ip"),
 ]
-RATE_KEYS = {"avg", "ops", "obp", "era", "whip"}
+RATE_KEYS = {"avg", "ops", "obp", "slg", "era", "kPct", "bbPct"}
+PCT_KEYS = {"kPct", "bbPct"}
 
 CSS = """<style>
 .rank summary{cursor:pointer;font-weight:bold;color:#e3d4ad;padding:6px 0;
@@ -64,6 +62,19 @@ def innings(v):
         return 0.0
 
 
+def derive(st):
+    """K% と BB% を計算して成績に足す(奪三振・与四球 ÷ 対戦打者数)"""
+    st = dict(st)
+    bf = num(st.get("battersFaced"))
+    if bf:
+        so, bb = num(st.get("strikeOuts")), num(st.get("baseOnBalls"))
+        if so is not None:
+            st["kPct"] = so / bf * 100
+        if bb is not None:
+            st["bbPct"] = bb / bf * 100
+    return st
+
+
 def team_games(season):
     try:
         data = get(f"{API}/standings?leagueId=104&season={season}&standingsTypes=regularSeason")
@@ -87,7 +98,7 @@ def fetch_players(group, season):
             if sp.get("team", {}).get("id", TEAM_ID) != TEAM_ID:
                 continue
             p = sp.get("player", {})
-            out.append((p.get("fullName", "?"), sp.get("stat", {})))
+            out.append((p.get("fullName", "?"), derive(sp.get("stat", {}))))
     except Exception as ex:
         print(f"{group}の取得に失敗(方法1):", repr(ex))
     if out:
@@ -101,7 +112,7 @@ def fetch_players(group, season):
             p = r.get("person", {})
             for s in p.get("stats", []):
                 for sp in s.get("splits", [])[:1]:
-                    out.append((p.get("fullName", "?"), sp.get("stat", {})))
+                    out.append((p.get("fullName", "?"), derive(sp.get("stat", {}))))
     except Exception as ex:
         print(f"{group}の取得に失敗(方法2):", repr(ex))
     return out
@@ -110,7 +121,10 @@ def fetch_players(group, season):
 def ranking(players, key, high, need, games):
     rows = []
     for name, st in players:
-        v = num(st.get(key))
+        if key == "inningsPitched":
+            v = innings(st.get("inningsPitched"))
+        else:
+            v = num(st.get(key))
         if v is None:
             continue
         if need == "pa" and (num(st.get("plateAppearances")) or 0) < 3.1 * games:
@@ -119,7 +133,8 @@ def ranking(players, key, high, need, games):
             continue
         if key not in RATE_KEYS and v <= 0:
             continue
-        rows.append((v, name, st.get(key)))
+        shown = f"{v:.1f}%" if key in PCT_KEYS else st.get(key)
+        rows.append((v, name, shown))
     rows.sort(key=lambda r: (-r[0] if high else r[0], r[1]))
     return rows[:TOP]
 
@@ -174,10 +189,14 @@ def main():
     with open("index.html", encoding="utf-8") as f:
         page = f.read()
     page = re.sub(re.escape(START) + ".*?" + re.escape(END), "", page, flags=re.S)
-    if "</aside>" not in page:
+    page = re.sub(r'<p class="meta nodata">.*?</p>', "", page, flags=re.S)
+    if MARKER in page:
+        page = page.replace(MARKER, MARKER + block, 1)
+    elif "</aside>" in page:
+        page = page.replace("</aside>", block + "</aside>", 1)
+    else:
         print("差し込み先(サイドバー)が見つかりません")
         return
-    page = page.replace("</aside>", block + "</aside>", 1)
     with open("index.html", "w", encoding="utf-8") as f:
         f.write(page)
     print("チーム内ランキングを追加しました")
