@@ -9,6 +9,7 @@ API = "https://statsapi.mlb.com/api/v1"
 TEAM_ID = 109        # Dbacks
 DIVISION_ID = 203    # ナ・リーグ西地区
 WILDCARD_SPOTS = 3   # ワイルドカード出場枠
+WILDCARD_ROWS = 6    # ワイルドカード表の表示チーム数
 JST = timezone(timedelta(hours=9))
 START, END = "<!--GAMES-->", "<!--/GAMES-->"
 LAYOUT_OPEN = '<div class="layout"><main>'
@@ -25,6 +26,30 @@ CREDIT = (
 )
 
 TWO_WORD = ("Red Sox", "White Sox", "Blue Jays")
+
+TABS = (
+    '<nav class="tabs"><button type="button">試合</button>'
+    '<button type="button">順位</button><button type="button">成績</button></nav>'
+)
+# 成績タブの中身は fetch_players.py が <!--P3--> の位置に差し込む
+P3 = '<!--P3--><p class="meta nodata">成績データがありません</p>'
+
+TABS_JS = """<script>
+(function(){
+  var tabs=document.querySelectorAll('#side .tabs button');
+  var panels=document.querySelectorAll('#side .panel');
+  function show(n){
+    for(var i=0;i<tabs.length;i++){
+      tabs[i].className=(i===n)?'on':'';
+      panels[i].hidden=(i!==n);
+    }
+  }
+  for(var i=0;i<tabs.length;i++){
+    (function(n){tabs[n].addEventListener('click',function(){show(n);});})(i);
+  }
+  show(0);
+})();
+</script>"""
 
 CSS = """<style>
 :root{--bg:#0d0709;--fg:#f2ece0;--sub:#b9a99a;--card:rgba(24,11,14,.90);
@@ -45,6 +70,11 @@ h1{background:linear-gradient(90deg,#a71930,#3a0a14 70%,#000);color:#e3d4ad;
   #side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
   .jump{display:none}
 }
+.tabs{display:flex;gap:6px;margin:0 0 10px}
+.tabs button{flex:1;padding:8px 0;border:0;border-bottom:3px solid transparent;border-radius:8px;
+  cursor:pointer;font:inherit;font-weight:bold;font-size:.9rem;
+  background:rgba(24,11,14,.90);color:#b9a99a}
+.tabs button.on{color:#e3d4ad;border-bottom-color:var(--teal);background:#2a1217}
 .box,article{background:var(--card);border-top:3px solid #a71930;border-radius:10px;
   box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .box{padding:12px 14px;margin:0 0 12px}
@@ -54,7 +84,7 @@ article .ja:hover{color:var(--teal);text-decoration:underline}
 .box h2{border-bottom:1px solid rgba(48,206,216,.35);padding-bottom:6px;margin-bottom:6px}
 .sec{margin:8px 0;border-left:4px solid var(--teal);padding-left:8px}
 .box table{width:100%;border-collapse:collapse;font-size:.9rem}
-.box td,.box th{padding:5px 6px;text-align:right;border-bottom:1px solid rgba(227,212,173,.12)}
+.box td,.box th{padding:4px 6px;text-align:right;border-bottom:1px solid rgba(227,212,173,.12)}
 .box tr:last-child td{border-bottom:none}
 .box td:first-child,.box th:first-child{text-align:left}
 .box th{color:var(--sub);font-weight:normal;font-size:.78rem}
@@ -160,7 +190,7 @@ def wildcard_html(season, all_teams):
     if len(cands) <= WILDCARD_SPOTS:
         return ""
     cands.sort(key=lambda t: (float(t["winningPercentage"]), t["wins"]), reverse=True)
-    cands = cands[:8]
+    cands = cands[:WILDCARD_ROWS]
     ref = cands[WILDCARD_SPOTS - 1]
     ref_diff = ref["wins"] - ref["losses"]
 
@@ -195,14 +225,14 @@ def wildcard_html(season, all_teams):
 def main():
     today = date.today()
     season = today.year if today.month >= 3 else today.year - 1
-    blocks = []
+    games_block = standings_block = wildcard_block = ""
 
     try:
         start = today - timedelta(days=200)
         end = today + timedelta(days=14)
         data = get(f"{API}/schedule?sportId=1&teamId={TEAM_ID}&startDate={start}&endDate={end}")
         games = [g for d in data.get("dates", []) for g in d.get("games", [])]
-        blocks.append(games_html(games))
+        games_block = games_html(games)
         print("試合データ:", len(games), "試合")
     except Exception as ex:
         print("試合データの取得に失敗:", repr(ex))
@@ -214,9 +244,9 @@ def main():
             all_teams.extend(rec["teamRecords"])
             if rec.get("division", {}).get("id") == DIVISION_ID:
                 div_teams = rec["teamRecords"]
-        blocks.append(standings_html(season, div_teams))
+        standings_block = standings_html(season, div_teams)
         print("地区順位:", len(div_teams), "チーム")
-        blocks.append(wildcard_html(season, all_teams))
+        wildcard_block = wildcard_html(season, all_teams)
         print("ワイルドカード:", len(all_teams), "チームから算出")
     except Exception as ex:
         print("順位表の取得に失敗:", repr(ex))
@@ -232,7 +262,13 @@ def main():
         "", page, flags=re.S,
     )
 
-    aside = START + CSS + '<aside id="side">' + "".join(blocks) + "</aside>" + END
+    aside = (
+        START + CSS + '<aside id="side">' + TABS
+        + '<section class="panel">' + games_block + "</section>"
+        + '<section class="panel">' + standings_block + wildcard_block + "</section>"
+        + '<section class="panel">' + P3 + "</section>"
+        + "</aside>" + TABS_JS + END
+    )
     first = page.find("<article>")
     last = page.rfind("</article>")
     if first != -1 and last != -1:
