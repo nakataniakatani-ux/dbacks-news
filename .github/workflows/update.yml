@@ -22,6 +22,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       - run: python fetch_games.py
+      - run: python fetch_players.py
       - name: 変更をコミット
         run: |
           git config user.name "github-actions"
