@@ -14,16 +14,6 @@
   "title_ja": "各チームが球団史上で手に入れた最高の「贈り物」",
   "summary_ja": "MLBの各球団が歴史上、最高のトレードや幸運によって獲得した「最高の贈り物」とも言える選手たちを紹介している。Blue Jaysのホセ・バティスタや、Oriolesのフランク・ロビンソンなど、のちにチームの主力や歴史を変える存在となった伝説的な加入劇を振り返る。"
  },
- "https://www.azsnakepit.com/mlb-news/100462/fastball": {
-  "v": 3,
-  "title_ja": "ストレートの魅力を探る：球速の歴史と進化",
-  "summary_ja": "投手たちの球速に関する議論は、1912年の野球雑誌にも取り上げられるなど、1世紀以上にわたってファンの関心を集め続けています。現代ではスタットキャストによりすべての投球が正確に計測されますが、昔のレジェンド投手たちがどれほど速い球を投げていたのかは今なお興味深いテーマです。純粋な球速だけでなく、制球力や打者に与える威圧感、そして人間が認識し反応する限界との戦いなど、ストレートにまつわる奥深い魅力を映像とともに紐解きます。"
- },
- "https://www.azsnakepit.com/arizona-diamondbacks-analysis/100528/2026-diamondbacks-player-reviews-33-derek-law": {
-  "v": 3,
-  "title_ja": "2026年Dbacks選手評価 #33：デレク・ロー",
-  "summary_ja": "デレク・ローは手術からのリハビリや度重なる出遅れにより、Dbacksでの登板はシーズン終盤の8月下旬にずれ込みました。復帰後は球速の低下が見られたものの、失点を防ぐなどリリーフとして一定の役割を果たしました。しかしシーズン終了後にFAとなり、今後は現役引退の可能性も含めて去就が注目されています。"
- },
  "https://www.azsnakepit.com/arizona-diamondbacks-history/100402/2026-snakepit-awards-mvp-gabriel-moreno": {
   "v": 3,
   "title_ja": "2026年スネークピット・アワード：MVP - ガブリエル・モレノ",
@@ -58,11 +48,6 @@
   "v": 3,
   "title_ja": "各球団ファームシステムにおける最年少の投手の有望株",
   "summary_ja": "各組織のトップ30プロスペクト・ランキングに含まれる最年少の投手有望株たちを特集している。Marinersのライアン・スローンやPhilliesのイルマル・サムディオなど、将来を嘱望される若き才能が多数紹介されている。記事では、TORのジョニー・キングやOriolesのアンドリ・イダルゴといった注目株の球種や今季の成績も詳細に解説されている。"
- },
- "https://www.azsnakepit.com/arizona-diamondbacks-history/100476/arizona-diamondbacks-numerical-history-1": {
-  "v": 3,
-  "title_ja": "Dbacksの背番号の歴史：背番号1編",
-  "summary_ja": "オフシーズンの退屈な日々を紛らわせるため、Dbacksの歴史を背番号順に振り返る企画がスタートした。記念すべき第1回は、アンディ・グリーンから始まりジョージ・バローサへと受け継がれてきた背番号1にスポットライトを当てる。かつてその番号を背負ったマイケル・ボーンの経歴や、当時のチーム外野陣のスクランブル体制についても深く掘り下げている。"
  },
  "https://www.azsnakepit.com/arizona-diamondbacks-analysis/100130/2026-arizona-diamondbacks-player-reviews-32-jorge-barrosa": {
   "v": 3,
@@ -114,44 +99,104 @@
   "title_ja": "ジェイ・ベルのキャリア最大のハイライト？人生を変えた100万ドルの満塁ホームラン",
   "summary_ja": "1999年の試合で、ファン参加型の企画を通じてジェイ・ベルが満塁ホームランを放ち、幸運な一般女性に100万ドルをもたらした。ベル自身も数々の大舞台を経験してきたが、プレッシャーの中で放ったこの一打こそがキャリア最高の瞬間だと語っている。足が震えるほどの極限の緊張感の中で打球を左翼席へ叩き込み、自分とファンの人生を大きく変えるドラマを生み出した。"
  },
- "https://www.mlb.com/dbacks/news/d-backs-best-debut-seasons": {
+ "https://news.google.com/rss/articles/CBMigAFBVV95cUxQZHcwYWVBcXFJTXR6cHh6d0x4Zm1TYXpKdVRsdS0wZllmaXg3QmNqQU1SdlRxVDU4S3o3bnFzTUs0QjJ3RW01cTFrN3BTejZzeDhMLWlnWFcxSFNoeGlqN2tJX3lhcUNBc0lWNFprc3N6em54ZUEzeFg2UXNxQ2NJZg?oc=5": {
   "v": 3,
-  "title_ja": "Dバックスの歴史に残る新人シーズン・ベスト5",
-  "summary_ja": "球団創設から間もない1999年に100勝を達成したDバックスの躍進は、球団史に残る最高の新人シーズンを複数生み出した。圧倒的な成績でサイ・ヤング賞を受賞したランディ・ジョンソンや、球団の顔へと成長したルイス・ゴンザレスらがその名を連ねている。彼らの圧倒的なパフォーマンスは、創設間もない球団に黄金期の土台をもたらした。"
- },
- "https://www.mlb.com/dbacks/news/2026-rule-5-draft-minor-league-phase": {
-  "v": 3,
-  "title_ja": "2026年ルール5ドラフト（マイナー・フェイズ）の全結果",
-  "summary_ja": "メジャーリーグの取引が凍結されている中、2026年のルール5ドラフトのマイナー・フェイズが開催され、計61選手が指名を受けた。今回は現役のプロスペクトは対象外となったものの、かつて注目を集めた有望株たちが新たな球団へと移籍することになった。メッツ、ブルワーズ、ツインズなどが複数の選手を指名した一方で、複数の球団が多くの選手を手放す結果となった。"
- },
- "https://www.mlb.com/dbacks/news/cy-young-award-winners-in-d-backs-history": {
-  "v": 3,
-  "title_ja": "Dバックスの歴史におけるサイ・ヤング賞受賞者たち",
-  "summary_ja": "Dバックスの球団史において、サイ・ヤング賞の歴史はランディ・ジョンソンの圧倒的な実績で彩られている。1998年末の加入以降、ジョンソンは圧倒的な奪三振数と防御率で数々のタイトルを獲得し、球団をワールドシリーズ優勝へと導いた。その後も驚異的な投球を続け、チームの黄金期を文字通り一人で支え続けた。"
- },
- "https://www.mlb.com/dbacks/news/why-is-there-a-lockout-in-mlb-2026-27": {
-  "v": 3,
-  "title_ja": "MLBと選手会による労使協定（CBA）交渉に関するQ&A",
-  "summary_ja": "労使協定（CBA）の失効に伴い、MLBは交渉を有利に進めるため再びロックアウトを実施した。今回は従来の争点に加え、他スポーツのようなハードキャップやサラリーフロアー、収益分配の導入を巡って大きな対立が生じている。選手側はこれに強く反対しており、新協定合意に向けた交渉の行方が今後のシーズン開幕に大きな影響を与える状況となっている。"
- },
- "https://www.mlb.com/dbacks/news/best-d-backs-players-by-uniform-number": {
-  "v": 3,
-  "title_ja": "Dバックスの各背番号を代表する最高の選手たち",
-  "summary_ja": "Dバックスの歴史において、各背番号を背負って輝かしい実績を残した選手たちを振り返る。オーランド・ハドソンやゲラルド・ペルドモ、ケテル・マルテといった名選手たちがそれぞれの番号でチームの勝利やポストシーズン進出に貢献してきた。中には球団の永久欠番となっている特別な番号もあり、それぞれの数字にドラマが詰まっている。"
- },
- "https://www.mlb.com/app/atbat/dbacks/daily-walkoff": {
-  "v": 3,
-  "title_ja": "今日のDバックス・トリビアパズルを解こう",
+  "title_ja": "ホワイトソックスの幹部ジョシュ・バーフィールドがAngelsでの機会について語る - スポーツ・イラストレイテッド",
   "summary_ja": ""
  },
- "https://www.mlb.com/dbacks/news/chase-field-best-moments": {
+ "https://www.azsnakepit.com/arizona-diamondbacks-history/100598/diamondbacks-numerical-history-2-kelly-johnson": {
   "v": 3,
-  "title_ja": "チェイス・フィールドの歴史における最高の瞬間6選",
-  "summary_ja": "開閉式屋根と天然芝、そしてプールを備えたDバックスの本拠地チェイス・フィールドでは、これまで数々の歴史的な瞬間が生まれてきた。球団初のワールドシリーズ制覇を決めた劇的なサヨナラ勝ちや、ランディ・ジョンソンの歴史的な20奪三振試合などがファンの記憶に深く刻まれている。球場開設から現在に至るまで、数々のドラマがこの球場を舞台に繰り広げられてきた。"
+  "title_ja": "Dbacksの背番号の歴史：背番号2番",
+  "summary_ja": "Dbacksの歴史において背番号2番を背負った選手たちを振り返り、特に2010年から2011年に在籍したケリー・ジョンソンの貢献にスポットライトを当てています。トミー・ジョン手術などを経て外野手から二塁手へコンバートしたジョンソンは、加入初年度にチームの同ポジションで傑出したWARを記録しました。Dbacksは正二塁手を探していたチーム事情もあり、FAとなったジョンソンを低価格の1年契約で獲得することに成功しました。"
  },
- "https://www.mlb.com/dbacks/news/10-biggest-trades-in-d-backs-history-c301410116": {
+ "https://news.google.com/rss/articles/CBMi9AFBVV95cUxOQTUzV3VCU0dyMDhYWmZYQVRTTlNJM2tUb2xYLTN2MTQ1elpEbTRmOTAxUlhmYVJlWU9KMElET1p0aTl6R0hFZmNocUZCNGtUTDg4ZzhkY3VlcGV4ZHNLbWIwT2JEY3gxU1JiQWtqVVFFV0k4M3l3Rm04Um4tc1RNanRqMlJ3ZnBId0ZOc3JkVGtaRVV3MDBrQUktRGtiUS1XV3ljR2tFSUNoWkRXNjVRTjBzMEkwWmlBZnRxYkhaaEZaYV80cFJpSUtLZTJIX2FaU1B3UnAyWkZFWFVvY3pNSzlnX21hMnc5bUlsamt2UWJaMXhW?oc=5": {
   "v": 3,
-  "title_ja": "Dバックスの歴史における重大トレード10選",
-  "summary_ja": "Dバックスの歴史において、チームの運命を大きく左右した10件のトレードを振り返る。ルイス・ゴンザレスやカート・シリングを獲得した大成功のトレードがある一方で、ファンの間で意見が分かれる複雑なトレードも存在している。これらの大型補強や放出は、チームの再建や黄金期の構築に直接的な影響を与えてきた。"
+  "title_ja": "MLBのロックアウトがアリゾナでのスプリングトレーニングを脅かす中、別の議員も合意を強く要請 - 12News",
+  "summary_ja": ""
+ },
+ "https://news.google.com/rss/articles/CBMibEFVX3lxTE5KR09RVXFrVUEydjBHaTlwRGkwSVUya3gwQ1hyRzFUOW96Nk9KUFNPemNNc1RhdXpYUG01NWIwMWRHM19FMFNJSFRTZGlXVnRDNUViVHdFU0p4M19TaDQyY1JUQks0QnloZU92RA?oc=5": {
+  "v": 3,
+  "title_ja": "Diamondbacks ニュース - AZスネーク・ピット",
+  "summary_ja": ""
+ },
+ "https://www.azsnakepit.com/mlb-news/100628/snake-bytes-12-30": {
+  "v": 3,
+  "title_ja": "スネーク・バイト 12/30",
+  "summary_ja": "2026年シーズンに過小評価されていた3人のDbacks選手や、ルイス・ゴンザレスのトレード成立28周年の記念など、チームの歴史や最新情報を振り返っています。また、WBCやポストシーズンを含む2026年の名勝負の振り返りや、今後5年間のMLBパワーランキングの予想も紹介されています。さらに、今オフにFAになるはずだった選手たちの契約延長に関する考察など、多岐にわたる野球ニュースが取り上げられています。"
+ },
+ "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNMWRSdVNLSlBPU3VObDR3dDhMbVdpVi1qTWh3anhYUDBKWU95VEVtdHp5STNEcWw0c3hzNFNUdmdTb3pKTjZVUHl1TTdDVU9oN1l2WVEzR0hyckllLUFPQk81Uk5hdl9zUVNPR1pDRm15Y2ZkaXBEc1hUQS14S0RlR0psTnRETXo1Mm1pRG9jM241TE4yNVk0cUtkaDkyS3hEWVp4c1Jya01WOHJJSGhobWZQUV9YQnNHZHgwTkxyMm0tY2EyYXVZNA?oc=5": {
+  "v": 3,
+  "title_ja": "賭けの向こう側：アリゾナ州のスポーツ賭博ブームがもたらす人間的コストへの懸念 - レイク・パウエル・クロニクル",
+  "summary_ja": ""
+ },
+ "https://news.google.com/rss/articles/CBMigwFBVV95cUxNdC1RbV9MRC1FUHNIUHF4YVloQ2k1SU5oanZJdTlZNFAyRmNRdGxCTHVOM0wwYU84SnFhbzBNbnhyQ3UtREFNbTVyR0xOMEJVOWUxbl9fTWM3c3BIQkV1YThSUHBXTnFDYlBPTzI3TERwQV9wUXFZQU50WFd6UlA4TlhIRQ?oc=5": {
+  "v": 3,
+  "title_ja": "2027年を迎えるにあたっての全MLBチームの新年の一大決心 - ファンサイデッド",
+  "summary_ja": ""
+ },
+ "https://news.google.com/rss/articles/CBMingFBVV95cUxQT2NlUUg0V1Brc0wzajcxTGlORjh3NUxkRmd6ekk4NlFJTWFGMVdtaUtTWDlnY2YyNWUxeGRUQ1oxMG15clhsalBFSFhfUW1vNURNMlBYc2VxM01HT3pXRUtYMk1VanRNcnY0a1NKRC1XbG1ZRzktckNYbjBrdF9vWi1tTF9LNkNXVUJyTEFHS0dtS3JFNERQSW53RmRndw?oc=5": {
+  "v": 3,
+  "title_ja": "2026年にあなたが思っている以上に価値があった3人のDbacks投手たち - スポーツ・イラストレイテッド",
+  "summary_ja": ""
+ },
+ "https://news.google.com/rss/articles/CBMihAFBVV95cUxOR3UyQ1VzOXBpXzB5RUZCUm5SZFl0WXlYNFdUM1YzeUhvNFc2d19kQVNPNVJaUTN1WVZQRElTUHRwcmRsTnJ6T3JzRlUtWWZweVViWkZsalVzV1l1RFlHWkE0YVhuVDFQNUxCTFoxQ2h0ZTVZNzVGWV9DcU1VQU1HZmtxNGk?oc=5": {
+  "v": 3,
+  "title_ja": "2026年に私たちが十分評価していなかった3人のDbacks選手たち - スポーツ・イラストレイテッド",
+  "summary_ja": ""
+ },
+ "https://news.google.com/rss/articles/CBMikgFBVV95cUxNdDlPek1JOXdFdERWcHM3TXVGV3JIUGd3V2RldHp6TE93T2pfQTRkYWdKZms4X1ZDWmVLMC1nYjdPUHRLcXZGeVJYeUtVWGVaVWlpeTd0aGpCa0VoSjZoOVZaYm16Tk1ZMGloRExDVVR4ZTJSX2hEeTU0UlcxbmYtU1p5NnBxcTduRzhqRXF6Wmk5QQ?oc=5": {
+  "v": 3,
+  "title_ja": "ロックアウト終了時にDiamondbacksが克服しなければならない3つの主要な障害 - スポーツ・イラストレイテッド",
+  "summary_ja": ""
+ },
+ "https://news.google.com/rss/articles/CBMikwFBVV95cUxOdldiWWhONDBFM3lSSC1ZVU1Jc3FON3VpVFk5c2daV1EzZDBiYXhXSUt2VmUyZGxhaGFyWERGTWFHY2R3ckZ5VHZjcU1mNm1oSzg2TlNyQTVYTkZaa0FpQUR0bFJsWUFfTlRDNTBCcjk4NmxSeERhZ1RZdlhmYUYtQkpmVzkxQWVlazBkWWNLU2N2YTQ?oc=5": {
+  "v": 3,
+  "title_ja": "Dbacksの2026年シーズンにおける心温まる名場面ベスト5 - スポーツ・イラストレイテッド",
+  "summary_ja": ""
+ },
+ "https://news.google.com/rss/articles/CBMikwFBVV95cUxQaG4wMFQyUXNhenlITXlLUE83M0szR0N1NTg0amhrTk1qVjFlZjVZUGFsUXIyWF9GT25FQ1paTlhELUMxNVkxWDQ1ZVdQVW5Na0JadmV2dWZrRjZLazUxVUgxS2hsTVpYZDJIRzg0NTF1S3FPbGpxT29uN253bXpJZnozaWFEc1pvcmE4WUsyeW4yUXM?oc=5": {
+  "v": 3,
+  "title_ja": "Dbacksのオフシーズンの課題：ヘラルド・ペルドモは生涯Dbacksの選手となるか？ - ヤフースポーツ",
+  "summary_ja": ""
+ },
+ "https://news.google.com/rss/articles/CBMihAFBVV95cUxOQjNPZFp2V01yNGZhZnBlTHcyczBPbHlvcVZxNWRkcU9yTzdGMG84alFFNE5DQ3dYcmg5WEtyV2hfLTFvRXNXeFNQN0tjODVHZjl1am5GTlVhT29obkRsYUowUy1yQWhDVXpocG04TUVrQnRjMFk3dXZ4a3RWdDRLOFE0T2k?oc=5": {
+  "v": 3,
+  "title_ja": "Dbacks最大の補強ポイントを埋め得る、ノーマークのFA選手3選 - ヤフースポーツ",
+  "summary_ja": ""
+ },
+ "https://news.google.com/rss/articles/CBMilwFBVV95cUxOeU41YmxTZFNpbWVuNTFvNjVYbTMtQnQ2eGRDYWJyZVo0YXFEUWV3SXJ1bENCV3ZHUVdyQ25KX2JFdTBCSmpjazhvMHZHTjZzNFR4WV9tM25VdU5tR0FFelNhQkV1R3pMd1hPOHlyQ1BaeUFORTdNcGYyOW1rWE85M1V0cnYtcHV0WmljSEY5R01qY1hxbGo4?oc=5": {
+  "v": 3,
+  "title_ja": "Dbacks 2026年選手レビュー #38：パビン・スミス - ヤフースポーツ",
+  "summary_ja": ""
+ },
+ "https://news.google.com/rss/articles/CBMijAFBVV95cUxOM1B4clJDMzRnMm8wQlk1X1lmOWJsZ0gtTWdNa2hEaERCYndoSDZVNExBSWpKWW90cG8tYmV5UnJNbnA0VXIyb01YZTF2dUhJTG1XeFEydVhCazE3UE5BdWh2N3l1WnpxM2g3MlpSQkNUUDNkVTViV185TW9XYWlpSHFQWHpOYzNsUEVxUQ?oc=5": {
+  "v": 3,
+  "title_ja": "Dbacks ニュース（12月22日） - ヤフースポーツ",
+  "summary_ja": ""
+ },
+ "https://news.google.com/rss/articles/CBMimAFBVV95cUxOMHFqdld2RExTczUxNmJKdl85Vk5PdkNNX0FmUmg5VXp6bzRKZ0ZXZ21WeVBpUDZEWTktZHNWandHdTF3S1dJcEJhYktFbms1Z0xHX3ViNWd6Q3YtWHV1QWNJNEN5MGM2UHBoM3ItT0FwQ3ZjX25uZE5SS3VTdktCQkZWYmZmaFpDN1JPSWlNdDBPYlBXbmEwVA?oc=5": {
+  "v": 3,
+  "title_ja": "2026年 Dbacks 選手レビュー #40：ルジェームズ・グルーバー - ヤフースポーツ",
+  "summary_ja": ""
+ },
+ "https://news.google.com/rss/articles/CBMimAFBVV95cUxNQUw0SGRZM1gxVmJDOHRiTGhmZXYwbVQ4SFY0djdpRzBUNjRYTW1xSXhOU1E4cTg2c0hpTThPLUZrQzUtZUpuejJGRnZoX0EwNTR2RXRFdlc4N1RBbk93MW13UHl3ZzZDVWtQaVRnSHRXZm5CMmVTOFFBc1RUb2tJSkV2ZllqZnZxWVRZRlpNeW5XQmh5TE1fRw?oc=5": {
+  "v": 3,
+  "title_ja": "2026年 Dbacks 選手レビュー #41：ケイド・ストロード - ヤフースポーツ",
+  "summary_ja": ""
+ },
+ "https://news.google.com/rss/articles/CBMilwFBVV95cUxQdmRvWG1wUlFodUFFS0F2STc1WHN4cXI2ZEZBRlhmRTdtYWVtcXVYLXQybndDdXJYY2ppUUFDS1djU2RWelgtSHBGX0J5T2dEdXo4TmlpMVI2QVBWb0trNldsMC10TGZDSEttUkdXWDZDXzh4S2xiWVVNeHU2Vm9wXzZQdTRmSjEwODAtUGZXa0pDUDhzSGRJ?oc=5": {
+  "v": 3,
+  "title_ja": "Dbacks 2026年選手レビュー #43：ドレイ・ジェイソン - ヤフースポーツ",
+  "summary_ja": ""
+ },
+ "https://news.google.com/rss/articles/CBMilwFBVV95cUxOMko2aFlPRk0xVWNBNVE2MU5kZFd3OXYxUWZHZDQxdmJaOHVfYVpKM0N5TlFWSnNCQ3VDOWI2Mm1SZ1VoZThIcVp3QXptZTViXzhmT0VYUERQUEJEU2lkR3NEeFRWZnB5cDczZXdISFgwMFhzd0NhdVlFSW0xS1gwd3lHZHZpSFNpTXIzcWVURk9PdDJJb2Jv?oc=5": {
+  "v": 3,
+  "title_ja": "Dbacks 2026年選手レビュー #45：アラミス・ガルシア - ヤフースポーツ",
+  "summary_ja": ""
+ },
+ "https://news.google.com/rss/articles/CBMijAFBVV95cUxOY25lX2dMWlJpQXZIaVVVcjUzS3puaWtfcF9ZWUktalRaZXpYU1ZiRnVoODFuZFJJeFFkeDNMeG9tdURsWnZXUGhQOE9ab1g2NDEtMW44dHhYUjJSMzY4RE1qNktJSE5XQVJORExvUjFMTkxGdnNuV2VwZXN6dS1mWXlFbVlzdFJkeV9WUg?oc=5": {
+  "v": 3,
+  "title_ja": "Dbacks ニュース（12月14日）：ノーランが一塁を守る - ヤフースポーツ",
+  "summary_ja": ""
  }
 }
